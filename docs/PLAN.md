@@ -116,51 +116,54 @@ Hangi satır eksikse o adıma dön. LLM çağrısı hata veriyorsa sırayla anah
 
 Dört ham dosyayı tek bir DuckDB dosyasına çevir ve verinin neyi söyleyip neyi söyleyemediğini öğren.
 
-**1. Dört dosyayı indir**
-- Tüketim: CSV, 62 MB
+**✅ 1. Dört dosyayı indir**
+- Tüketim: CSV, 73 MB
 - Abone sayıları: CSV, 6 MB
 - Tarifeler: CSV, 147 KB
 - Üretim: CSV, 61 KB
 - data/raw/ içine koy, ham dosyayı hiç değiştirme, indirme tarihini yaz
 
-**2. Ham dosyaya bak**
+**✅ 2. Ham dosyaya bak**
 - Her dosyanın sütunlarını ve ilk 5 satırını yazdır
 - Ayraç virgül mü noktalı virgül mü?
 - Kodlama UTF-8 mi Windows-1254 mü? (ş, ğ, İ bozuksa ikincisi)
 - Ondalık ayracı virgül mü?
 
-**3. Bir satır neyi anlatıyor?**
+**❌ 3. Bir satır neyi anlatıyor?**
 - Her tablo için tek cümle yaz: "1 satır = 1 mahallenin 1 aydaki 1 abone türü" gibi
 - Her sütunun adını, tipini, birimini, örneğini not et
 - Bu cümle yanlışsa bütün toplamlar yanlış çıkar
 
-**4. Temizle**
+**❌ 4. Temizle**
 - Sayıları sayıya, yıl ve ayı tamsayıya çevir
 - Baştaki ve sondaki boşlukları sil
 - Türkçe tuzağı: Python'da "I".lower() "i" verir, "ı" değil
 - Sildiğin ya da değiştirdiğin satır sayısını yaz
 
-**5. Ortak anahtarı kur**
+**❌ 5. Ortak anahtarı kur**
 - Tablolar ilçe ve yıl üzerinden birleşecek
 - İlçe adları dört dosyada aynı yazılmış mı?
 - Abone türü adları birbirini tutuyor mu?
 - Uymayanlar için küçük bir eşleştirme tablosu yap
 
-**6. Veritabanını tek komutla üret**
+**❌ 6. Veritabanını tek komutla üret**
 - data/build_db.py ham dosyaları okuyup su.duckdb yazar
 - Tablolar: tuketim, abone, tarife, uretim
 - Dosyayı silip betiği yeniden çalıştırınca aynı sonuç çıkmalı
 
-**7. Sağlamasını yap**
+**❌ 7. Sağlamasını yap**
 - Ham satır sayısı ile tablo satır sayısı tutuyor mu?
 - 30 ilçe var mı? Hangi yıllar var?
 - Son yıl 12 ayın tamamını içeriyor mu?
 - Boş, eksi ve yinelenen satırları say
 
-**8. Tuzak listesini yaz**
+**❌ 8. Tuzak listesini yaz**
 - Üretim 11 merkez ilçeyi kapsar, tüketim bütün ilçeleri
 - Üretim sayılarına Menderes, Menemen ve Urla'ya aktarılan suyun bir kısmı da giriyor
-- Tüketim sayfası en son Haziran 2024'te güncellenmiş: son yıl yarım olabilir
+- Yıllar örtüşmüyor: tüketim 2014–2024 (2024'te 9 ay), abone 2007–2023, üretim 2009–2025 (2025'te 11 ay)
+- `ORTALAMA_TUKETIM` sütunu toplam tüketim gibi davranıyor; veritabanında `toplam_tuketim_m3`
+- Abone tablosunda birebir aynı satırlar silinmez, toplanır (satırın mahalle olduğu varsayım)
+- Su tüketimi için yalnızca `abonelik_turu = 'Su'`; atıksu tarafında imkânsız değerler var
 
 **[EK] Plan incelemesinden**
 - Testler için küçük bir örnek veritabanı üreten betik yaz (`tests/` altında, birkaç yüz satır). `su.duckdb` repoda olmadığından CI ve temiz klon bu dosyayla test edilir.
