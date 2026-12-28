@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İzmir Su Verisi Analisti</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- In the head, so that a saved dark theme is set before the first paint. -->
+  <script src="/static/theme.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="column">
+      <div class="title-row">
+        <h1>İzmir Su Verisi Analisti</h1>
+        <button type="button" id="theme" class="quiet">Koyu tema</button>
+      </div>
+      <p class="lead">İzmir'in açık su verilerine Türkçe soru sorun. Cevap, grafik, tablo ve çalıştırılan SQL birlikte gelir.</p>
+
+      <form id="form" class="ask">
+        <label for="question" class="sr-only">Sorunuz</label>
+        <textarea id="question" rows="2" maxlength="300" required placeholder="Sorunuzu yazın…" aria-describedby="hint"></textarea>
+        <button type="submit" id="send" class="primary">Sor</button>
+      </form>
+      <p id="hint" class="hint">Enter gönderir, Shift+Enter alt satıra geçer.</p>
+
+      <ul id="examples" class="chips" aria-label="Örnek sorular">
+        <li><button type="button">2021'de abonelik gruplarını toplam su tüketimine göre çoktan aza sırala.</button></li>
+        <li><button type="button">2023'te üretilen su aylara göre nasıl değişti?</button></li>
+        <li><button type="button">Verilerde kaç ilçe var?</button></li>
+        <li><button type="button">2035'te İzmir'de kaç su abonesi olacak?</button></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="column">
+    <section id="empty" class="card">
+      <h2>Henüz soru sorulmadı</h2>
+      <p class="secondary">Yukarıya bir soru yazın ya da örneklerden birini seçin.</p>
+    </section>
+
+    <section id="loading" class="card" hidden>
+      <p role="status">Soru inceleniyor ve sorgular çalıştırılıyor. Bu bir dakikaya kadar sürebilir…</p>
+      <div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+    </section>
+
+    <section id="error" class="card notice" role="alert" hidden>
+      <h2>Bir sorun oluştu</h2>
+      <p id="error-text"></p>
+    </section>
+
+    <article id="result" class="card" tabindex="-1" hidden>
+      <p id="badge" class="badge" hidden></p>
+      <h2 id="result-title" hidden></h2>
+      <p id="answer"></p>
+      <button type="button" id="more" class="link" aria-expanded="false" aria-controls="answer" hidden>Devamını göster</button>
+
+      <div id="views" hidden>
+        <div role="tablist" aria-label="Sonuç görünümü" class="tabs">
+          <button type="button" role="tab" id="tab-chart" aria-controls="panel-chart">Grafik</button>
+          <button type="button" role="tab" id="tab-table" aria-controls="panel-table">Tablo</button>
+          <button type="button" role="tab" id="tab-sql" aria-controls="panel-sql">SQL</button>
+        </div>
+
+        <div role="tabpanel" id="panel-chart" aria-labelledby="tab-chart">
+          <div id="chart"></div>
+        </div>
+
+        <div role="tabpanel" id="panel-table" aria-labelledby="tab-table">
+          <div class="panel-actions">
+            <button type="button" id="csv" class="quiet">CSV indir</button>
+          </div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Sonuç tablosu">
+            <table id="table"></table>
+          </div>
+          <p id="truncated" class="secondary" hidden>Tablonun yalnızca ilk satırları gösteriliyor.</p>
+        </div>
+
+        <div role="tabpanel" id="panel-sql" aria-labelledby="tab-sql">
+          <div class="panel-actions">
+            <span id="copied" class="secondary" role="status"></span>
+            <button type="button" id="copy" class="quiet">Kopyala</button>
+          </div>
+          <pre tabindex="0"><code id="sql"></code></pre>
+        </div>
+      </div>
+    </article>
+
+    <footer class="secondary">
+      <p>Veri: İzmir Büyükşehir Belediyesi / İZSU açık verileri. Tüketim 2014 – Eylül 2024, abone sayıları 2007 – 2023, üretim 2009 – 2025 (2025'te 11 ay).</p>
+      <p>Cevaplar yapay zekâ ile üretilir ve <strong>yanlış olabilir</strong>. Cümledeki sayı tablodakinden farklıysa tabloyu ve SQL'i esas alın.</p>
+    </footer>
+  </main>
+
+  <script src="/static/format.js"></script>
+  <script src="/static/chart.js"></script>
+  <script src="/static/table.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
