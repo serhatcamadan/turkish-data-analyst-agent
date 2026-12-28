@@ -19,6 +19,8 @@ from agent.answer import ask
 from agent.prompt import agent_prompt
 from api.limits import Limits
 from data.build_db import DB_PATH
+from llm import cost_usd
+from run_log import append_record
 
 MAX_QUESTION_CHARS = 300
 # Questions answered at the same time. One can take up to a minute.
@@ -85,6 +87,19 @@ def public_reply(record: dict) -> dict:
     }
 
 
+def log_question(path: Path, lock: threading.Lock, record: dict) -> None:
+    """Keep what was asked and what it cost. No address, and no result rows.
+
+    A full disk must not throw away an answer that has been paid for.
+    """
+    record = {key: value for key, value in record.items() if key != "result"}
+    try:
+        with lock:
+            append_record(path, record)
+    except OSError:
+        log.exception("The question could not be logged")
+
+
 def create_app(client=None, db_path: Path | None = None) -> FastAPI:
     db_path = Path(db_path or os.environ.get("SU_DB_PATH") or DB_PATH)
     if not db_path.exists():
@@ -96,7 +111,9 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
         # Fewer retries than the default: someone is waiting for the answer.
         client = anthropic.Anthropic(max_retries=1)
 
-    limits = Limits(Path(os.environ.get("STATE_DIR") or STATE_DIR) / "limits.sqlite")
+    state_dir = Path(os.environ.get("STATE_DIR") or STATE_DIR)
+    limits = Limits(state_dir / "limits.sqlite")
+    questions, writing = state_dir / "questions.jsonl", threading.Lock()
     running = threading.BoundedSemaphore(MAX_RUNNING)
     # No generated documentation pages: nothing but the page and its two routes.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -131,6 +148,7 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
             return error(400, LONG_QUESTION)
         if not running.acquire(blocking=False):
             return error(503, BUSY)
+        steps = []
         try:
             # Behind a proxy this is the proxy's address unless uvicorn is told to
             # trust its forwarding header; a header from anyone else is not read.
@@ -138,12 +156,20 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
             if full:
                 return error(429, LIMIT_MESSAGES[full])
             # The live site uses the real date; only the evaluation fixes it.
-            record = ask(client, question, agent_prompt(date.today()), db_path)
-        except Exception:
+            record = ask(client, question, agent_prompt(date.today()), db_path, steps)
+        except Exception as problem:
             log.exception("The question could not be answered")
+            # The calls made before the error have been paid for.
+            used = [sum(step[key] for step in steps) for key in ("input_tokens", "output_tokens")]
+            log_question(questions, writing, {
+                "question": question, "failure": f"error: {type(problem).__name__}",
+                "input_tokens": used[0], "output_tokens": used[1],
+                "cost_usd": cost_usd(*used), "steps": steps,
+            })
             return error(502, UNAVAILABLE)
         finally:
             running.release()
+        log_question(questions, writing, record)
         if record["failure"]:
             log.warning("No answer: %s", record["failure"])
         return public_reply(record)

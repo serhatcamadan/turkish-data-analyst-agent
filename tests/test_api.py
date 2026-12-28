@@ -1,5 +1,7 @@
 """The web API, with a fake model."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -127,3 +129,37 @@ def test_the_page_has_nothing_the_policy_would_block(db_path):
     page = (api.app.STATIC_DIR / "index.html").read_text(encoding="utf-8")
     assert "<style" not in page and "style=" not in page and " onclick=" not in page
     assert page.count("<script") == page.count("<script src=")
+
+
+def logged(state_dir):
+    lines = (state_dir / "questions.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def test_a_question_is_logged_with_its_cost_but_no_address(db_path, state_dir):
+    web, _ = site(db_path, submitted())
+    post(web)
+
+    (line,) = logged(state_dir)
+    assert line["question"] == "Kaç ilçe var?" and line["sql"] == COUNT_SQL
+    assert line["cost_usd"] > 0 and line["input_tokens"] > 0
+    assert "result" not in line
+    assert "testclient" not in json.dumps(line)  # the address of the test client
+
+
+def test_the_calls_before_an_error_are_logged_as_spent(db_path, state_dir):
+    # The model has no second reply, so the second call raises.
+    web, _ = site(db_path, reply(call("run_sql", {"sql": COUNT_SQL})))
+    assert post(web).status_code == 502
+
+    (line,) = logged(state_dir)
+    assert line["failure"].startswith("error: ") and line["cost_usd"] > 0
+
+
+def test_an_answer_survives_a_log_that_cannot_be_written(db_path, monkeypatch):
+    def full_disk(path, record):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(api.app, "append_record", full_disk)
+    web, _ = site(db_path, submitted())
+    assert post(web).json()["status"] == "answer"

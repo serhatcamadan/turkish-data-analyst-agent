@@ -22,7 +22,7 @@
         <textarea id="question" rows="2" maxlength="300" required placeholder="Sorunuzu yazın…" aria-describedby="hint"></textarea>
         <button type="submit" id="send" class="primary">Sor</button>
       </form>
-      <p id="hint" class="hint">Enter gönderir, Shift+Enter alt satıra geçer.</p>
+      <p id="hint" class="hint">Enter gönderir, Shift+Enter alt satıra geçer. Sorular kaydedilir; kişisel bilgi yazmayın.</p>
 
       <ul id="examples" class="chips" aria-label="Örnek sorular">
         <li><button type="button">2021'de abonelik gruplarını toplam su tüketimine göre çoktan aza sırala.</button></li>
@@ -87,6 +87,7 @@
     </article>
 
     <footer class="secondary">
+      <p>Sorunuz cevaplanmak üzere Anthropic API'sine gönderilir. Soru ve cevap, hataları incelemek için kaydedilir; bu kayda IP adresiniz eklenmez.</p>
       <p>Veri: İzmir Büyükşehir Belediyesi / İZSU açık verileri. Tüketim 2014 – Eylül 2024, abone sayıları 2007 – 2023, üretim 2009 – 2025 (2025'te 11 ay).</p>
       <p>Cevaplar yapay zekâ ile üretilir ve <strong>yanlış olabilir</strong>. Cümledeki sayı tablodakinden farklıysa tabloyu ve SQL'i esas alın.</p>
     </footer>
