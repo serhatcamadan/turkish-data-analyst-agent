@@ -1,4 +1,10 @@
-"""Model and pricing settings shared by both systems."""
+"""Settings shared by both systems."""
+
+from datetime import date
+
+# The date both systems are told during evaluation, so that questions such as
+# "last year" keep the same answer. The live demo uses the real date.
+EVAL_TODAY = date(2024, 10, 1)
 
 MODEL = "claude-haiku-5-5"
 

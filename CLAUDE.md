@@ -85,6 +85,15 @@ Bu dört kural her fazda geçerlidir. Başka bir talimatla çelişirse bunlar ö
 - Tarifedeki abone tipi adları tüketim ve abone tablolarındakilerle eşleşmez.
 - Bazı yıllarda tüketim üretimi geçiyor; bu iki tablodan kayıp ya da kaçak oranı hesaplanmaz.
 
+- SQL'de ham CSV adları değil veritabanı adları kullanılır (ayrıntı: `docs/data_dictionary.md`):
+
+| Tablo | Ham CSV adı → veritabanı adı |
+|---|---|
+| `tuketim` | `ORTALAMA_TUKETIM` → `toplam_tuketim_m3` |
+| `abone` | `ILCE_ADI` → `ilce`, `ABONE_TIPI_ADI` → `abone_tipi` |
+| `tarife` | `BARAJ_METRE_KUP` → `kademe` |
+| `uretim` | `URETIM_KAYNAGI` → `kaynak`, `URETIM_MIKTARI` → `uretim_m3` |
+
 Faz 1'de yenilerini bulunca bu listeye ekle.
 
 ## Kod kuralları
@@ -101,5 +110,5 @@ Her fazın sonunda bu bölümü güncelle.
 
 - Şu anki faz: 1 tamamlandı, sıradaki 2
 - Toplam API harcaması: 0,000041 $ (1 çağrı)
-- Alınan kararlar: paketler `uv` ile yönetiliyor (`pyproject.toml`, `uv.lock`); plan `docs/PLAN.md` içinde; deneme betikleri `scripts/`, model ve fiyatlar `config.py` içinde; veritabanı `uv run python -m data.build_db` ile üretilir; veri sözlüğü `docs/data_dictionary.md`; üretimde değeri farklı 8 tekrarda büyük olan alınır; 10⁹ m³ üstü tüketim `NULL`
+- Alınan kararlar: paketler `uv` ile yönetiliyor (`pyproject.toml`, `uv.lock`); plan `docs/PLAN.md` içinde; deneme betikleri `scripts/`, model ve fiyatlar `config.py` içinde; veritabanı `uv run python -m data.build_db` ile üretilir; veri sözlüğü `docs/data_dictionary.md`; üretimde değeri farklı 8 tekrarda büyük olan alınır; 10⁹ m³ üstü tüketim `NULL`; ölçüm tarihi `EVAL_TODAY = 2024-10-01`; `eval/test.jsonl` dosyasını Claude okumaz
 - Açık sorular: `claude-haiku-5-5` varsayılan olarak düşünme (thinking) kullanıyor; iki sistem için ortak `effort` ayarı Faz 4'ten önce kararlaştırılacak

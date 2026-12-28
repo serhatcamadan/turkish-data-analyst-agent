@@ -201,43 +201,43 @@ Tüketim dosyası inmiyorsa takılma: abone sayıları ve tarifelerle devam et, 
 
 Sınavı öğrenciden önce hazırla. Agent henüz yokken yazılan sorular, sonucu dürüst kılar.
 
-**1. Dağılımı kur**
+**✅ 1. Dağılımı kur**
 - Tek tablo: 8
 - Gruplama ve sıralama: 8
 - İki tablo: 6
 - Belirsiz ya da farklı yazım: 4
 - Cevabı veride olmayan: 4
 
-**2. Soruları yaz**
+**❌ 2. Soruları yaz**
 - Gerçek bir kullanıcı gibi yaz, sütun adı kullanma
 - İyi: "2023'te en çok su tüketen 5 ilçe hangisi?"
 - Tuzak sorusu mutlaka olsun: "Üretilen suyun yüzde kaçı tüketildi?"
 
-**3. Doğru SQL'i elle yaz**
+**❌ 3. Doğru SQL'i elle yaz**
 - Her soru için SQL'i kendin yaz, LLM'e yazdırma
 - Çalıştır ve çıkan sonucu da sakla
 - Tuzak sorusunun beklenen cevabını yaz: kapsamlar farklı, doğrudan oran verilemez
 
-**4. İkinci yoldan doğrula**
+**❌ 4. İkinci yoldan doğrula**
 - En az 10 cevabı başka bir yolla kontrol et: Excel özet tablosu ya da farklı bir SQL
 - Cevap anahtarı yanlışsa bütün ölçüm yanlıştır
 
-**5. Belirsizlik kurallarını yaz**
+**❌ 5. Belirsizlik kurallarını yaz**
 - "karsiyaka" = Karşıyaka
 - "geçen sene" = bugünün yılı eksi 1
 - O yıl veride yoksa: bunu söylemeli, sessizce başka yıl seçmemeli
 
-**6. Veride olmayanlar**
+**❌ 6. Veride olmayanlar**
 - Örnek: "2035'te tüketim ne olacak?"
 - Beklenen: "bu veride yok" ve kısa bir neden
 - Tahmin ya da uydurma sayı yanlış sayılır
 
-**7. 5 ayar sorusu ayır**
+**❌ 7. 5 ayar sorusu ayır**
 - eval/dev.jsonl: denerken bunları kullan
 - eval/test.jsonl: 30 soru, yalnızca ölçerken çalışır
 - İki dosyada aynı ya da çok benzer soru olmasın
 
-**8. Karşılaştırıcıyı yaz**
+**❌ 8. Karşılaştırıcıyı yaz**
 - SQL metnini değil sonuç tablosunu karşılaştır
 - Sıra yalnızca sıralama sorularında önemli
 - Ondalıkta küçük fark kabul, sütun adı önemsiz
