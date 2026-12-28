@@ -1,4 +1,5 @@
-"""How many questions are let through, per address and for the whole site."""
+"""How many questions are let through, per address and for the whole site, and
+how much they may cost in a day."""
 
 import hashlib
 import hmac
@@ -10,8 +11,11 @@ from pathlib import Path
 
 PER_ADDRESS = 10
 ADDRESS_WINDOW_SECONDS = 3600
-# For all visitors together. This is what bounds the bill.
+# For all visitors together.
 PER_DAY = 50
+# Dollars spent in a day, after which no new question reaches the model. The cost
+# is known only afterwards, so the questions already running can go past it.
+DAILY_USD = 0.20
 DAY_SECONDS = 86_400
 
 
@@ -27,6 +31,12 @@ class Limits:
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as con, con:
             con.execute("CREATE TABLE IF NOT EXISTS questions (asked_at REAL, address TEXT)")
+            con.execute("CREATE TABLE IF NOT EXISTS spending (spent_at REAL, usd REAL)")
+
+    def spend(self, usd: float) -> None:
+        """Record what a question cost."""
+        with closing(sqlite3.connect(self.path)) as con, con:
+            con.execute("INSERT INTO spending VALUES (?, ?)", (self.clock(), usd))
 
     def take(self, address: str) -> str | None:
         """Count one question and return None, or return which limit is full."""
@@ -42,7 +52,11 @@ class Limits:
                 (hashed, now - ADDRESS_WINDOW_SECONDS),
             ).fetchone()[0]
 
-            full = "day" if total >= PER_DAY else "address" if own >= PER_ADDRESS else None
+            con.execute("DELETE FROM spending WHERE spent_at <= ?", (now - DAY_SECONDS,))
+            spent = con.execute("SELECT total(usd) FROM spending").fetchone()[0]
+
+            full = ("day" if total >= PER_DAY or spent >= DAILY_USD
+                    else "address" if own >= PER_ADDRESS else None)
             if full is None:
                 con.execute("INSERT INTO questions VALUES (?, ?)", (now, hashed))
             con.execute("COMMIT")

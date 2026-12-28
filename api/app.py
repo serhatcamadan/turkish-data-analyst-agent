@@ -3,6 +3,7 @@
 import logging
 import math
 import os
+import sqlite3
 import threading
 from datetime import date
 from pathlib import Path
@@ -100,6 +101,14 @@ def log_question(path: Path, lock: threading.Lock, record: dict) -> None:
         log.exception("The question could not be logged")
 
 
+def record_spending(limits: Limits, usd: float) -> None:
+    """A full disk must not throw away an answer that has been paid for."""
+    try:
+        limits.spend(usd)
+    except sqlite3.Error:
+        log.exception("The cost of a question could not be recorded")
+
+
 def create_app(client=None, db_path: Path | None = None) -> FastAPI:
     db_path = Path(db_path or os.environ.get("SU_DB_PATH") or DB_PATH)
     if not db_path.exists():
@@ -161,6 +170,7 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
             log.exception("The question could not be answered")
             # The calls made before the error have been paid for.
             used = [sum(step[key] for step in steps) for key in ("input_tokens", "output_tokens")]
+            record_spending(limits, cost_usd(*used))
             log_question(questions, writing, {
                 "question": question, "failure": f"error: {type(problem).__name__}",
                 "input_tokens": used[0], "output_tokens": used[1],
@@ -169,6 +179,7 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
             return error(502, UNAVAILABLE)
         finally:
             running.release()
+        record_spending(limits, record["cost_usd"])
         log_question(questions, writing, record)
         if record["failure"]:
             log.warning("No answer: %s", record["failure"])

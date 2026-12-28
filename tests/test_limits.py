@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import api.app
-from api.limits import PER_ADDRESS, PER_DAY, Limits
+from api.limits import DAILY_USD, PER_ADDRESS, PER_DAY, Limits
 from tests.build_sample_db import build_sample_db
 from tests.test_agent import FakeClient, submitted
 
@@ -52,6 +52,20 @@ def test_a_restart_keeps_the_daily_count(tmp_path):
     assert Limits(path, Clock()).take("10.0.1.1") == "day"
 
 
+def test_the_day_has_a_limit_in_dollars(tmp_path):
+    clock = Clock()
+    path = tmp_path / "l.sqlite"
+    limits = Limits(path, clock)
+    limits.spend(DAILY_USD / 2)
+    assert limits.take("1.2.3.4") is None
+
+    limits.spend(DAILY_USD / 2)
+    assert limits.take("5.6.7.8") == "day"
+    assert Limits(path, clock).take("5.6.7.8") == "day"  # a restart keeps it
+    clock.now += 86_401
+    assert limits.take("5.6.7.8") is None
+
+
 def test_a_refused_question_is_not_counted(tmp_path):
     clock = Clock()
     limits = Limits(tmp_path / "l.sqlite", clock)
@@ -87,3 +101,15 @@ def test_the_site_refuses_past_the_limit(db_path, tmp_path, monkeypatch):
     assert response.status_code == 429
     assert response.json() == {"error": api.app.LIMIT_MESSAGES["address"]}
     assert len(model.calls) == PER_ADDRESS
+
+
+@pytest.mark.parametrize("replies", [[submitted()], []], ids=["answered", "failed"])
+def test_the_cost_of_a_question_counts_towards_the_day(db_path, tmp_path, monkeypatch, replies):
+    monkeypatch.setenv("STATE_DIR", str(tmp_path))
+    spent = []
+    monkeypatch.setattr(Limits, "spend", lambda self, usd: spent.append(usd))
+    web = TestClient(api.app.create_app(FakeClient(*replies), db_path))
+    web.post("/ask", json={"question": "Kaç ilçe var?"})
+
+    # A call that raised before answering has no known cost.
+    assert len(spent) == 1 and (spent[0] > 0) == bool(replies)
