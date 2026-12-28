@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    environment:
+      # Read from the shell or from .env, which never goes into the image.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
+    # Reachable from this machine only; a proxy with HTTPS goes in front.
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    volumes:
+      - state:/state
+    tmpfs:
+      - /tmp:size=16m
+      # DuckDB spills here when a query does not fit in memory.
+      - /srv/data/su.duckdb.tmp:size=256m,uid=10001,gid=10001
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    cpus: 1.0
+    pids_limit: 100
+    restart: unless-stopped
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  # The question log and the daily counter outlive the container.
+  state:

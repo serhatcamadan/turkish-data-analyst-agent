@@ -1,0 +1,17 @@
+# Everything is left out unless it is named here. That keeps .env, the test
+# questions and the run logs out of the build.
+*
+!pyproject.toml
+!uv.lock
+!config.py
+!llm.py
+!prompts.py
+!run_log.py
+!agent
+!api
+!safety
+!tools
+!data/build_db.py
+!data/raw_files.py
+!data/raw/*.csv
+**/__pycache__
