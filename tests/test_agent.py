@@ -1,10 +1,14 @@
-"""The agent loop, with a fake model."""
+"""The agent loop, its record and its measurement, with a fake model."""
 
+import json
 from types import SimpleNamespace
 
+import anthropic
+import httpx2
 import pytest
 
 import agent.loop
+import eval.run
 from agent.answer import ask as ask_record
 from agent.loop import MAX_SQL_ERRORS, MAX_STEPS, MAX_TOTAL_TOKENS, REMINDER, run_agent
 from tests.build_sample_db import build_sample_db
@@ -240,3 +244,91 @@ def test_spent_tokens_are_known_after_an_api_error(db_path):
     with pytest.raises(ConnectionError):
         ask_record(Failing(reply(call("list_tables"))), "soru", "system", db_path, steps)
     assert [step["input_tokens"] for step in steps] == [1000]
+
+
+# Measurement.
+
+QUESTION = {
+    "id": "dev-01",
+    "category": "single_table",
+    "question": "Kaç ilçe var?",
+    "expected_status": "answer",
+    "order_matters": False,
+    "expected": {"columns": ["n"], "rows": [[4]]},
+}
+
+
+class FlakyClient(FakeClient):
+    """An exception among the responses is raised instead."""
+
+    def create(self, **kwargs):
+        response = super().create(**kwargs)
+        if isinstance(response, BaseException):
+            raise response
+        return response
+
+
+def server_error():
+    return anthropic.APIConnectionError(request=httpx2.Request("POST", "https://example.invalid"))
+
+
+def measure(client, db_path, log):
+    return eval.run.measure(client, [QUESTION], "system", db_path, log, repeats=1,
+                            show=False, system="agent")
+
+
+def test_agent_is_measured_like_the_single_call(db_path, tmp_path):
+    client = FakeClient(reply(call("run_sql", {"sql": COUNT_SQL})), submitted())
+    runs = measure(client, db_path, tmp_path / "log.jsonl")
+
+    summary = eval.run.summarize("agent", "test", runs)
+    assert summary["correct"]["mean"] == 1
+    assert summary["runs"][0]["model_calls"] == 2
+    assert summary["runs"][0]["stop_reasons"] == {"submitted": 1}
+    # The result file is committed: it must not give away the test set.
+    text = json.dumps(summary, ensure_ascii=False)
+    assert "Kaç ilçe var?" not in text and "SELECT" not in text
+
+
+def test_calls_before_an_api_error_are_counted(db_path, tmp_path, monkeypatch):
+    monkeypatch.setattr(eval.run.time, "sleep", lambda seconds: None)
+    client = FlakyClient(reply(call("list_tables")), server_error(), submitted())
+    record = measure(client, db_path, tmp_path / "log.jsonl")[0][0]
+
+    assert record["attempts"] == 2 and record["correct"]
+    assert record["lost_cost_usd"] == pytest.approx(0.0002)
+    # The new attempt starts over.
+    assert len(client.calls[-1]["messages"]) == 1
+
+
+@pytest.mark.parametrize("error", [ValueError("x"), KeyboardInterrupt()])
+def test_an_aborted_question_leaves_its_cost_in_the_log(db_path, tmp_path, error):
+    log = tmp_path / "log.jsonl"
+    with pytest.raises(type(error)):
+        measure(FlakyClient(reply(call("list_tables")), error), db_path, log)
+    line = json.loads(log.read_text(encoding="utf-8"))
+    assert line["aborted"] and line["lost_cost_usd"] == pytest.approx(0.0002)
+
+
+def no_client(*args, **kwargs):
+    raise AssertionError("the API client must not be created")
+
+
+def test_nothing_runs_without_a_yes(db_path, monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["run", "--system", "agent", "--dataset", "dev"])
+    monkeypatch.setattr("builtins.input", lambda prompt: "")
+    monkeypatch.setattr(eval.run, "DB_PATH", db_path)
+    monkeypatch.setattr(anthropic, "Anthropic", no_client)
+    with pytest.raises(SystemExit, match="Nothing was run"):
+        eval.run.main()
+    assert "Estimated cost" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("dataset, name", [("test", "agent_v1.json"), ("test_v2", "agent_v1_v2.json")])
+def test_the_first_agent_score_is_not_overwritten(tmp_path, monkeypatch, dataset, name):
+    (tmp_path / name).write_text("{}")
+    monkeypatch.setattr("sys.argv", ["run", "--system", "agent", "--dataset", dataset])
+    monkeypatch.setattr(eval.run, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(anthropic, "Anthropic", no_client)
+    with pytest.raises(SystemExit, match="frozen"):
+        eval.run.main()

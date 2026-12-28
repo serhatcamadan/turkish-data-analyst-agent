@@ -1,10 +1,11 @@
 """Measure a system on a question file. This calls the API and costs money.
 
     uv run python -m eval.run --system single --dataset dev
+    uv run python -m eval.run --system agent --dataset dev
     uv run python -m eval.run --system single --dataset test --repeats 3
     uv run python -m eval.run --system single --dataset test_v2 --repeats 3
 
-A dev run prints every answer. A test run prints only ids and scores, so its
+A dev run prints every answer, and the agent's tool calls. A test run prints only ids and scores, so its
 output can be shared without revealing the test set.
 """
 
@@ -19,21 +20,26 @@ from pathlib import Path
 import anthropic
 from dotenv import load_dotenv
 
+from agent.answer import ask as ask_agent
+from agent.definitions import TOOL_DEFINITIONS
+from agent.loop import MAX_STEPS, MAX_TOTAL_TOKENS
+from agent.prompt import agent_prompt
 from config import EFFORT, EVAL_TODAY, MAX_TOKENS, MODEL
 from eval.build_answers import DB_PATH, EVAL_DIR, read_records
 from eval.compare import matches
 from llm import cost_usd, is_retryable
-from prompts import single_call_prompt
+from prompts import schema_text, single_call_prompt
 from run_log import append_record, new_log
 from single_call import ask
 
 RESULTS_DIR = EVAL_DIR.parent / "results"
-RESULT_NAMES = {"single": "single_call"}
+RESULT_NAMES = {"single": "single_call", "agent": "agent_v1"}
 # Test sets and what their result file name ends with. Only dev has none.
 RESULT_SUFFIXES = {"test": "", "test_v2": "_v2"}
 
 # A guess for the estimate only; the real counts are recorded per call.
 ASSUMED_OUTPUT_TOKENS = 1_000
+ASSUMED_AGENT_CALLS = 5  # model calls per question
 
 # Rounds of our own, on top of the retries the SDK already makes.
 ATTEMPTS = 3
@@ -49,11 +55,31 @@ def is_correct(question: dict, record: dict) -> bool:
     return not result["truncated"] and matches(question["expected"], result, question["order_matters"])
 
 
-def ask_with_retry(client, text: str, system_prompt: str, db_path: Path) -> dict:
-    """Run the question again after a connection, server or rate limit error."""
+def steps_cost(attempts: list[list[dict]]) -> float:
+    """What the model calls of these attempts cost."""
+    steps = [step for attempt in attempts for step in attempt]
+    return cost_usd(sum(step["input_tokens"] for step in steps),
+                    sum(step["output_tokens"] for step in steps))
+
+
+def ask_with_retry(client, text: str, system_prompt: str, db_path: Path,
+                   system: str = "single", lost: list | None = None) -> dict:
+    """Run the question again after a connection, server or rate limit error.
+
+    The agent may have paid for some calls before the error. Their steps are
+    collected in `lost`, one list per attempt that did not end in a record.
+    """
+    lost = [] if lost is None else lost
     for attempt in range(1, ATTEMPTS + 1):
+        steps = []
+        lost.append(steps)
         try:
-            return ask(client, text, system_prompt, db_path) | {"attempts": attempt}
+            if system == "agent":
+                record = ask_agent(client, text, system_prompt, db_path, steps)
+            else:
+                record = ask(client, text, system_prompt, db_path)
+            lost.pop()
+            return record | {"attempts": attempt, "lost_cost_usd": steps_cost(lost)}
         except Exception as error:
             if not is_retryable(error) or attempt == ATTEMPTS:
                 raise
@@ -62,14 +88,23 @@ def ask_with_retry(client, text: str, system_prompt: str, db_path: Path) -> dict
 
 
 def measure(client, questions: list[dict], system_prompt: str, db_path: Path,
-            log_path: Path, repeats: int, show: bool) -> list[list[dict]]:
+            log_path: Path, repeats: int, show: bool, system: str = "single") -> list[list[dict]]:
     """Return one list of scored records per repeat."""
     runs = []
     for repeat in range(1, repeats + 1):
         print(f"\nRun {repeat} of {repeats}")
         records = []
         for question in questions:
-            record = ask_with_retry(client, question["question"], system_prompt, db_path)
+            lost = []
+            try:
+                record = ask_with_retry(client, question["question"], system_prompt, db_path,
+                                        system, lost)
+            except BaseException:
+                # Stopped for good: what was spent on this question is still logged.
+                if any(lost):
+                    append_record(log_path, {"id": question["id"], "repeat": repeat, "aborted": True,
+                                             "lost_cost_usd": steps_cost(lost), "lost_steps": lost})
+                raise
             record |= {
                 "id": question["id"],
                 "category": question["category"],
@@ -87,6 +122,14 @@ def measure(client, questions: list[dict], system_prompt: str, db_path: Path,
                 print(f"  status: {record['status']} (expected {question['expected_status']})")
                 print(f"  reason: {record['reason']}")
                 print(f"  sql: {record['sql']}")
+                for step in record.get("steps", []):
+                    for call in step["calls"]:
+                        print(f"  step {step['step']}: {call['tool']} {call['input']}")
+                        if call.get("is_error"):
+                            print(f"    {call['output']}")
+                if "steps" in record:
+                    print(f"  stopped: {record['stop_reason']}, "
+                          f"{record['input_tokens']}+{record['output_tokens']} tokens, {record['seconds']}s")
                 if record["result"]:
                     print(f"  rows: {record['result']['rows'][:5]}")
                 if record["failure"]:
@@ -108,6 +151,10 @@ def summarize_run(records: list[dict]) -> dict:
             for record in records
         ),
         "failures": sum(bool(record["failure"]) for record in records),
+        "model_calls": sum(len(record["steps"]) if "steps" in record else 1 for record in records),
+        "stop_reasons": dict(Counter(record["stop_reason"] for record in records)),
+        # Spent on attempts that an API error cut off; not part of cost_usd.
+        "lost_cost_usd": round(sum(record.get("lost_cost_usd", 0) for record in records), 6),
         "input_tokens": sum(record["input_tokens"] for record in records),
         "output_tokens": sum(record["output_tokens"] for record in records),
         "cost_usd": round(sum(record["cost_usd"] for record in records), 6),
@@ -128,6 +175,7 @@ def summarize(system: str, dataset: str, runs: list[list[dict]]) -> dict:
         "questions": len(runs[0]),
         "correct": {"mean": round(sum(scores) / len(scores), 2), "min": min(scores), "max": max(scores)},
         "cost_usd": round(sum(summary["cost_usd"] for summary in summaries), 6),
+        "lost_cost_usd": round(sum(summary["lost_cost_usd"] for summary in summaries), 6),
         "runs": summaries,
         "by_question": {
             first["id"]: {
@@ -152,13 +200,25 @@ def print_summary(summary: dict) -> None:
           f"of {summary['questions']}. Total cost ${summary['cost_usd']:.4f}")
 
 
-def confirm(calls: int, system_prompt: str) -> bool:
+def confirm(system: str, questions: int, system_prompt: str, db_path: Path) -> bool:
+    """Show what the run will cost. `questions` counts every repeat."""
     # Turkish text runs at roughly two characters per token.
-    input_tokens = len(system_prompt) // 2
-    estimate = calls * cost_usd(input_tokens, ASSUMED_OUTPUT_TOKENS)
-    worst = calls * cost_usd(input_tokens, MAX_TOKENS)
-    print(f"{calls} calls to {MODEL}. Estimated cost ${estimate:.3f}, "
-          f"at most about ${worst:.2f} if every answer hits max_tokens.")
+    if system == "agent":
+        # The table descriptions are not in the prompt, but the tool results add them.
+        context = system_prompt + json.dumps(TOOL_DEFINITIONS, ensure_ascii=False) + schema_text(db_path)
+        input_tokens = len(context) // 2
+        estimate = questions * ASSUMED_AGENT_CALLS * cost_usd(input_tokens, ASSUMED_OUTPUT_TOKENS)
+        # The token budget, all at the output price, plus one last call past it.
+        worst = questions * (cost_usd(0, MAX_TOTAL_TOKENS) + cost_usd(input_tokens, MAX_TOKENS))
+        print(f"{questions} questions to {MODEL}, about {questions * ASSUMED_AGENT_CALLS} calls "
+              f"(at most {questions * MAX_STEPS}). Estimated cost ${estimate:.3f}, "
+              f"at most about ${worst:.2f} if every question uses its whole token budget.")
+    else:
+        input_tokens = len(system_prompt) // 2
+        estimate = questions * cost_usd(input_tokens, ASSUMED_OUTPUT_TOKENS)
+        worst = questions * cost_usd(input_tokens, MAX_TOKENS)
+        print(f"{questions} calls to {MODEL}. Estimated cost ${estimate:.3f}, "
+              f"at most about ${worst:.2f} if every answer hits max_tokens.")
     return input("Run? [y/N] ").strip().lower() == "y"
 
 
@@ -182,8 +242,11 @@ def main() -> None:
     if any("expected" not in question for question in questions):
         sys.exit(f"Run first: uv run python -m eval.build_answers {args.dataset}")
 
-    system_prompt = single_call_prompt(EVAL_TODAY, DB_PATH)
-    if not confirm(len(questions) * args.repeats, system_prompt):
+    if args.system == "agent":
+        system_prompt = agent_prompt(EVAL_TODAY)
+    else:
+        system_prompt = single_call_prompt(EVAL_TODAY, DB_PATH)
+    if not confirm(args.system, len(questions) * args.repeats, system_prompt, DB_PATH):
         sys.exit("Nothing was run.")
 
     # override=True: the key in .env wins over one already exported in the shell.
@@ -194,7 +257,7 @@ def main() -> None:
     log_path = new_log(args.dataset, args.system)
     print(f"Log: {log_path}")
     runs = measure(anthropic.Anthropic(), questions, system_prompt, DB_PATH,
-                   log_path, args.repeats, show=args.dataset == "dev")
+                   log_path, args.repeats, show=args.dataset == "dev", system=args.system)
     summary = summarize(args.system, args.dataset, runs)
     print_summary(summary)
 
