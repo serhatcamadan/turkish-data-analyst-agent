@@ -1,0 +1,24 @@
+# For a server where another stack's Caddy already holds ports 80 and 443.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+#
+# Caddy reaches the app as su-web:8000 over the shared "edge" network. Its site
+# block has to overwrite X-Forwarded-For with the address it saw itself:
+#   reverse_proxy su-web:8000 { header_up X-Forwarded-For {remote_host} }
+services:
+  web:
+    # No port on the host: the only way in is through the proxy.
+    ports: !reset []
+    environment:
+      # Believe the forwarding header, so the hourly limit counts visitors and not
+      # the proxy. Acceptable only because no port is published: whoever can reach
+      # the app is a container on these networks.
+      FORWARDED_ALLOW_IPS: "*"
+    networks:
+      default:
+      edge:
+        aliases: [su-web]
+
+networks:
+  edge:
+    external: true
