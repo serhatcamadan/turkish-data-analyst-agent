@@ -2,6 +2,7 @@
 
     uv run python -m eval.run --system single --dataset dev
     uv run python -m eval.run --system single --dataset test --repeats 3
+    uv run python -m eval.run --system single --dataset test_v2 --repeats 3
 
 A dev run prints every answer. A test run prints only ids and scores, so its
 output can be shared without revealing the test set.
@@ -27,7 +28,9 @@ from run_log import append_record, new_log
 from single_call import ask
 
 RESULTS_DIR = EVAL_DIR.parent / "results"
-RESULT_NAMES = {"single": "single_call.json"}
+RESULT_NAMES = {"single": "single_call"}
+# Test sets and what their result file name ends with. Only dev has none.
+RESULT_SUFFIXES = {"test": "", "test_v2": "_v2"}
 
 # A guess for the estimate only; the real counts are recorded per call.
 ASSUMED_OUTPUT_TOKENS = 1_000
@@ -162,15 +165,16 @@ def confirm(calls: int, system_prompt: str) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--system", choices=RESULT_NAMES, required=True)
-    parser.add_argument("--dataset", choices=["dev", "test"], required=True)
+    parser.add_argument("--dataset", choices=["dev", *RESULT_SUFFIXES], required=True)
     parser.add_argument("--repeats", type=int, default=1)
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
 
-    result_path = RESULTS_DIR / RESULT_NAMES[args.system]
+    frozen = args.dataset in RESULT_SUFFIXES
+    result_path = RESULTS_DIR / f"{RESULT_NAMES[args.system]}{RESULT_SUFFIXES.get(args.dataset, '')}.json"
     # Checked before any money is spent.
-    if args.dataset == "test" and result_path.exists():
+    if frozen and result_path.exists():
         sys.exit(f"{result_path} already exists. A test result is frozen; it is not overwritten.")
     if not DB_PATH.exists():
         sys.exit(f"{DB_PATH} is missing: uv run python -m data.build_db")
@@ -194,7 +198,7 @@ def main() -> None:
     summary = summarize(args.system, args.dataset, runs)
     print_summary(summary)
 
-    if args.dataset == "test":
+    if frozen:
         result_path.parent.mkdir(exist_ok=True)
         result_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Saved: {result_path}")

@@ -3,6 +3,9 @@
 - `dev.jsonl`: 6 questions for trying things out during development.
 - `test.jsonl`: 30 questions, used only for measuring. Do not open it while
   working on prompts, tools or schema text.
+- `test_v2.jsonl`: 30 harder questions, written after the single call scored
+  29.67 of 30 on `test.jsonl` and before the agent existed. The same rules apply
+  to it and to `runs/test_v2/`.
 
 One JSON object per line:
 

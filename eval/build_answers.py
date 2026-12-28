@@ -2,6 +2,7 @@
 
     uv run python -m eval.build_answers dev
     uv run python -m eval.build_answers test
+    uv run python -m eval.build_answers test_v2
 
 Only ids, row counts and errors are printed, so the output of a test run can be
 shared without revealing the test set. --show also prints questions and results.
@@ -23,12 +24,10 @@ DB_PATH = EVAL_DIR.parent / "data" / "su.duckdb"
 FIELDS = ["id", "category", "question", "expected_status", "sql", "order_matters"]
 STATUSES = {"answer", "not_in_data", "scope_warning"}
 # Number of questions per category that each file must end up with.
-TARGETS = {
-    "dev": None,
-    "test": {"single_table": 8, "group_sort": 8, "two_table": 6, "ambiguous": 4, "not_in_data": 4},
-}
-CATEGORIES = set(TARGETS["test"])
-SIZES = {"dev": 6, "test": 30}
+TEST_TARGETS = {"single_table": 8, "group_sort": 8, "two_table": 6, "ambiguous": 4, "not_in_data": 4}
+TARGETS = {"dev": None, "test": TEST_TARGETS, "test_v2": TEST_TARGETS}
+CATEGORIES = set(TEST_TARGETS)
+SIZES = {"dev": 6, "test": 30, "test_v2": 30}
 
 
 def read_records(path: Path) -> list[dict]:
@@ -93,9 +92,14 @@ def main() -> None:
     if not path.exists():
         sys.exit(f"{path} does not exist yet")
     records = read_records(path)
-    other_path = EVAL_DIR / f"{'test' if args.name == 'dev' else 'dev'}.jsonl"
-    others = read_records(other_path) if other_path.exists() else []
-    other_questions = {normalize(r["question"]): r.get("id") for r in others if "question" in r}
+    # A question may appear in only one of the files.
+    other_questions = {}
+    for name in TARGETS:
+        other_path = EVAL_DIR / f"{name}.jsonl"
+        if name != args.name and other_path.exists():
+            for r in read_records(other_path):
+                if "question" in r:
+                    other_questions[normalize(r["question"])] = f"{r.get('id')} in {name}"
 
     con = duckdb.connect(str(DB_PATH), read_only=True)
     errors = 0

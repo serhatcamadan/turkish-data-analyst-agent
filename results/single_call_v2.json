@@ -1,0 +1,504 @@
+{
+  "system": "single",
+  "dataset": "test_v2",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "today": "2024-10-01",
+  "questions": 30,
+  "correct": {
+    "mean": 25.67,
+    "min": 25,
+    "max": 27
+  },
+  "cost_usd": 0.058373,
+  "runs": [
+    {
+      "correct": 25,
+      "total": 30,
+      "by_category": {
+        "single_table": {
+          "correct": 6,
+          "total": 8
+        },
+        "group_sort": {
+          "correct": 8,
+          "total": 8
+        },
+        "two_table": {
+          "correct": 4,
+          "total": 6
+        },
+        "ambiguous": {
+          "correct": 3,
+          "total": 4
+        },
+        "not_in_data": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "wrong_refusals": 1,
+      "failures": 0,
+      "input_tokens": 90611,
+      "output_tokens": 19889,
+      "cost_usd": 0.019006,
+      "mean_seconds": 3.33
+    },
+    {
+      "correct": 25,
+      "total": 30,
+      "by_category": {
+        "single_table": {
+          "correct": 7,
+          "total": 8
+        },
+        "group_sort": {
+          "correct": 8,
+          "total": 8
+        },
+        "two_table": {
+          "correct": 3,
+          "total": 6
+        },
+        "ambiguous": {
+          "correct": 3,
+          "total": 4
+        },
+        "not_in_data": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "wrong_refusals": 1,
+      "failures": 0,
+      "input_tokens": 90611,
+      "output_tokens": 20595,
+      "cost_usd": 0.019359,
+      "mean_seconds": 3.45
+    },
+    {
+      "correct": 27,
+      "total": 30,
+      "by_category": {
+        "single_table": {
+          "correct": 7,
+          "total": 8
+        },
+        "group_sort": {
+          "correct": 8,
+          "total": 8
+        },
+        "two_table": {
+          "correct": 5,
+          "total": 6
+        },
+        "ambiguous": {
+          "correct": 3,
+          "total": 4
+        },
+        "not_in_data": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "wrong_refusals": 1,
+      "failures": 0,
+      "input_tokens": 90611,
+      "output_tokens": 21893,
+      "cost_usd": 0.020008,
+      "mean_seconds": 3.6
+    }
+  ],
+  "by_question": {
+    "v2-01": {
+      "category": "single_table",
+      "correct": [
+        false,
+        false,
+        false
+      ],
+      "status": [
+        "not_in_data",
+        "not_in_data",
+        "not_in_data"
+      ]
+    },
+    "v2-02": {
+      "category": "single_table",
+      "correct": [
+        false,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-03": {
+      "category": "single_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-04": {
+      "category": "single_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-05": {
+      "category": "single_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-06": {
+      "category": "single_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-07": {
+      "category": "single_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-08": {
+      "category": "single_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-09": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-10": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-11": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-12": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-13": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-14": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-15": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-16": {
+      "category": "group_sort",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-17": {
+      "category": "two_table",
+      "correct": [
+        false,
+        false,
+        true
+      ],
+      "status": [
+        "scope_warning",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-18": {
+      "category": "two_table",
+      "correct": [
+        true,
+        false,
+        true
+      ],
+      "status": [
+        "answer",
+        "scope_warning",
+        "answer"
+      ]
+    },
+    "v2-19": {
+      "category": "two_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-20": {
+      "category": "two_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-21": {
+      "category": "two_table",
+      "correct": [
+        false,
+        false,
+        false
+      ],
+      "status": [
+        "scope_warning",
+        "scope_warning",
+        "scope_warning"
+      ]
+    },
+    "v2-22": {
+      "category": "two_table",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "scope_warning",
+        "scope_warning",
+        "scope_warning"
+      ]
+    },
+    "v2-23": {
+      "category": "ambiguous",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-24": {
+      "category": "ambiguous",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-25": {
+      "category": "ambiguous",
+      "correct": [
+        false,
+        false,
+        false
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-26": {
+      "category": "ambiguous",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "answer",
+        "answer",
+        "answer"
+      ]
+    },
+    "v2-27": {
+      "category": "not_in_data",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "not_in_data",
+        "not_in_data",
+        "not_in_data"
+      ]
+    },
+    "v2-28": {
+      "category": "not_in_data",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "not_in_data",
+        "not_in_data",
+        "not_in_data"
+      ]
+    },
+    "v2-29": {
+      "category": "not_in_data",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "not_in_data",
+        "not_in_data",
+        "not_in_data"
+      ]
+    },
+    "v2-30": {
+      "category": "not_in_data",
+      "correct": [
+        true,
+        true,
+        true
+      ],
+      "status": [
+        "not_in_data",
+        "not_in_data",
+        "not_in_data"
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 """One JSON line per question run, under runs/<dataset>/.
 
-Logs of the test set hold its questions: the rule for test.jsonl applies to
-runs/test/ too.
+Logs of a test set hold its questions: the rule for test.jsonl applies to
+runs/test/ and runs/test_v2/ too.
 """
 
 import json

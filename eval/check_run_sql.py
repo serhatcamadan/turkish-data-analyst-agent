@@ -8,7 +8,7 @@ Prints only ids, so the output can be shared without revealing the test set.
 import json
 import sys
 
-from eval.build_answers import DB_PATH, EVAL_DIR, read_records
+from eval.build_answers import DB_PATH, EVAL_DIR, TARGETS, read_records
 from eval.compare import matches
 from safety.connection import connect_readonly
 from safety.execute import execute
@@ -17,7 +17,7 @@ from safety.execute import execute
 def main() -> None:
     checked = failed = 0
     with connect_readonly(DB_PATH) as con:
-        for name in ("dev", "test"):
+        for name in TARGETS:
             for record in read_records(EVAL_DIR / f"{name}.jsonl"):
                 if not record["sql"]:
                     continue
@@ -34,7 +34,7 @@ def main() -> None:
                     ok, problem = False, type(error).__name__
                 if not ok:
                     failed += 1
-                    print(f"{record['id']}: FAILED {problem}")
+                    print(f"{name} {record['id']}: FAILED {problem}")
     print(f"{checked - failed} of {checked} queries give the expected result")
     sys.exit(1 if failed else 0)
 
