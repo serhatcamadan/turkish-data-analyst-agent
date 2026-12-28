@@ -1,0 +1,204 @@
+"""Measure a system on a question file. This calls the API and costs money.
+
+    uv run python -m eval.run --system single --dataset dev
+    uv run python -m eval.run --system single --dataset test --repeats 3
+
+A dev run prints every answer. A test run prints only ids and scores, so its
+output can be shared without revealing the test set.
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+import anthropic
+from dotenv import load_dotenv
+
+from config import EFFORT, EVAL_TODAY, MAX_TOKENS, MODEL
+from eval.build_answers import DB_PATH, EVAL_DIR, read_records
+from eval.compare import matches
+from llm import cost_usd, is_retryable
+from prompts import single_call_prompt
+from run_log import append_record, new_log
+from single_call import ask
+
+RESULTS_DIR = EVAL_DIR.parent / "results"
+RESULT_NAMES = {"single": "single_call.json"}
+
+# A guess for the estimate only; the real counts are recorded per call.
+ASSUMED_OUTPUT_TOKENS = 1_000
+
+# Rounds of our own, on top of the retries the SDK already makes.
+ATTEMPTS = 3
+RETRY_WAIT_SECONDS = 30
+
+
+def is_correct(question: dict, record: dict) -> bool:
+    if record["failure"] or record["status"] != question["expected_status"]:
+        return False
+    if question["expected_status"] != "answer":
+        return True
+    result = record["result"]
+    return not result["truncated"] and matches(question["expected"], result, question["order_matters"])
+
+
+def ask_with_retry(client, text: str, system_prompt: str, db_path: Path) -> dict:
+    """Run the question again after a connection, server or rate limit error."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return ask(client, text, system_prompt, db_path) | {"attempts": attempt}
+        except Exception as error:
+            if not is_retryable(error) or attempt == ATTEMPTS:
+                raise
+            print(f"  {type(error).__name__}, again in {RETRY_WAIT_SECONDS}s")
+            time.sleep(RETRY_WAIT_SECONDS)
+
+
+def measure(client, questions: list[dict], system_prompt: str, db_path: Path,
+            log_path: Path, repeats: int, show: bool) -> list[list[dict]]:
+    """Return one list of scored records per repeat."""
+    runs = []
+    for repeat in range(1, repeats + 1):
+        print(f"\nRun {repeat} of {repeats}")
+        records = []
+        for question in questions:
+            record = ask_with_retry(client, question["question"], system_prompt, db_path)
+            record |= {
+                "id": question["id"],
+                "category": question["category"],
+                "expected_status": question["expected_status"],
+                "repeat": repeat,
+                "today": EVAL_TODAY.isoformat(),
+                "correct": is_correct(question, record),
+            }
+            append_record(log_path, record)
+            records.append(record)
+
+            print(f"{question['id']}: {'ok' if record['correct'] else 'WRONG'}")
+            if show:
+                print(f"  {question['question']}")
+                print(f"  status: {record['status']} (expected {question['expected_status']})")
+                print(f"  reason: {record['reason']}")
+                print(f"  sql: {record['sql']}")
+                if record["result"]:
+                    print(f"  rows: {record['result']['rows'][:5]}")
+                if record["failure"]:
+                    print(f"  failure: {record['failure']}")
+        runs.append(records)
+    return runs
+
+
+def summarize_run(records: list[dict]) -> dict:
+    total = Counter(record["category"] for record in records)
+    correct = Counter(record["category"] for record in records if record["correct"])
+    return {
+        "correct": sum(correct.values()),
+        "total": len(records),
+        "by_category": {name: {"correct": correct[name], "total": total[name]} for name in total},
+        # Said the data is missing although it is there.
+        "wrong_refusals": sum(
+            record["status"] == "not_in_data" and record["expected_status"] != "not_in_data"
+            for record in records
+        ),
+        "failures": sum(bool(record["failure"]) for record in records),
+        "input_tokens": sum(record["input_tokens"] for record in records),
+        "output_tokens": sum(record["output_tokens"] for record in records),
+        "cost_usd": round(sum(record["cost_usd"] for record in records), 6),
+        "mean_seconds": round(sum(record["seconds"] for record in records) / len(records), 2),
+    }
+
+
+def summarize(system: str, dataset: str, runs: list[list[dict]]) -> dict:
+    """The committed result: no question text and no SQL."""
+    summaries = [summarize_run(records) for records in runs]
+    scores = [summary["correct"] for summary in summaries]
+    return {
+        "system": system,
+        "dataset": dataset,
+        "model": MODEL,
+        "effort": EFFORT,
+        "today": EVAL_TODAY.isoformat(),
+        "questions": len(runs[0]),
+        "correct": {"mean": round(sum(scores) / len(scores), 2), "min": min(scores), "max": max(scores)},
+        "cost_usd": round(sum(summary["cost_usd"] for summary in summaries), 6),
+        "runs": summaries,
+        "by_question": {
+            first["id"]: {
+                "category": first["category"],
+                "correct": [records[i]["correct"] for records in runs],
+                "status": [records[i]["status"] for records in runs],
+            }
+            for i, first in enumerate(runs[0])
+        },
+    }
+
+
+def print_summary(summary: dict) -> None:
+    for number, run in enumerate(summary["runs"], start=1):
+        print(f"\nRun {number}: {run['correct']} of {run['total']} correct, "
+              f"{run['wrong_refusals']} wrong refusals, {run['failures']} failures, "
+              f"${run['cost_usd']:.4f}, {run['mean_seconds']}s per question")
+        for name, counts in run["by_category"].items():
+            print(f"  {name}: {counts['correct']} of {counts['total']}")
+    correct = summary["correct"]
+    print(f"\nCorrect: mean {correct['mean']}, range {correct['min']}–{correct['max']} "
+          f"of {summary['questions']}. Total cost ${summary['cost_usd']:.4f}")
+
+
+def confirm(calls: int, system_prompt: str) -> bool:
+    # Turkish text runs at roughly two characters per token.
+    input_tokens = len(system_prompt) // 2
+    estimate = calls * cost_usd(input_tokens, ASSUMED_OUTPUT_TOKENS)
+    worst = calls * cost_usd(input_tokens, MAX_TOKENS)
+    print(f"{calls} calls to {MODEL}. Estimated cost ${estimate:.3f}, "
+          f"at most about ${worst:.2f} if every answer hits max_tokens.")
+    return input("Run? [y/N] ").strip().lower() == "y"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--system", choices=RESULT_NAMES, required=True)
+    parser.add_argument("--dataset", choices=["dev", "test"], required=True)
+    parser.add_argument("--repeats", type=int, default=1)
+    args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("--repeats must be at least 1")
+
+    result_path = RESULTS_DIR / RESULT_NAMES[args.system]
+    # Checked before any money is spent.
+    if args.dataset == "test" and result_path.exists():
+        sys.exit(f"{result_path} already exists. A test result is frozen; it is not overwritten.")
+    if not DB_PATH.exists():
+        sys.exit(f"{DB_PATH} is missing: uv run python -m data.build_db")
+    questions = read_records(EVAL_DIR / f"{args.dataset}.jsonl")
+    if any("expected" not in question for question in questions):
+        sys.exit(f"Run first: uv run python -m eval.build_answers {args.dataset}")
+
+    system_prompt = single_call_prompt(EVAL_TODAY, DB_PATH)
+    if not confirm(len(questions) * args.repeats, system_prompt):
+        sys.exit("Nothing was run.")
+
+    # override=True: the key in .env wins over one already exported in the shell.
+    load_dotenv(override=True)
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        sys.exit("ANTHROPIC_API_KEY is missing from .env")
+
+    log_path = new_log(args.dataset, args.system)
+    print(f"Log: {log_path}")
+    runs = measure(anthropic.Anthropic(), questions, system_prompt, DB_PATH,
+                   log_path, args.repeats, show=args.dataset == "dev")
+    summary = summarize(args.system, args.dataset, runs)
+    print_summary(summary)
+
+    if args.dataset == "test":
+        result_path.parent.mkdir(exist_ok=True)
+        result_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Saved: {result_path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 # Evaluation questions
 
-- `dev.jsonl`: 5 questions for trying things out during development.
+- `dev.jsonl`: 6 questions for trying things out during development.
 - `test.jsonl`: 30 questions, used only for measuring. Do not open it while
   working on prompts, tools or schema text.
 
@@ -47,3 +47,6 @@ Questions are answered as of the fixed date `EVAL_TODAY` in `config.py`.
 `uv run python -m eval.verify_answers` recomputes 12 test answers from the raw
 files without SQL. That script describes test questions, so the rule for
 `test.jsonl` applies to it too.
+
+Every run is logged in `runs/<dataset>/`, one JSON line per question. Logs of the
+test set hold its questions, so the same rule applies to `runs/test/`.

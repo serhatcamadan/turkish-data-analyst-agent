@@ -28,7 +28,7 @@ TARGETS = {
     "test": {"single_table": 8, "group_sort": 8, "two_table": 6, "ambiguous": 4, "not_in_data": 4},
 }
 CATEGORIES = set(TARGETS["test"])
-SIZES = {"dev": 5, "test": 30}
+SIZES = {"dev": 6, "test": 30}
 
 
 def read_records(path: Path) -> list[dict]:

@@ -7,6 +7,13 @@ from datetime import date
 EVAL_TODAY = date(2024, 10, 1)
 
 MODEL = "claude-haiku-5-5"
+# Set explicitly for both systems, although it is also the model's default.
+EFFORT = "medium"
+# Per response. Thinking counts against it, so it is far above the answer's size.
+MAX_TOKENS = 16_000
+
+# How a question can end.
+STATUSES = ("answer", "not_in_data", "scope_warning")
 
 # USD per million tokens. These rates apply to prompts up to 100,000 tokens;
 # longer prompts cost five times as much.
