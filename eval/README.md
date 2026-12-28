@@ -35,6 +35,8 @@ Questions are answered as of the fixed date `EVAL_TODAY` in `config.py`.
 - "Geçen sene" is the year of the fixed date minus one.
 - If the year asked about is not in the data, the answer has to say so. Picking
   another year silently is wrong.
+- If the two sides of a comparison or ratio cover different periods, areas or
+  measures, the status is `scope_warning`, even if a shared part could be lined up.
 
 ## Scoring
 

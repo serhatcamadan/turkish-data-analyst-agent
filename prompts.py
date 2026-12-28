@@ -24,7 +24,7 @@ Soruyu yorumlama:
 Durum (status) değerleri:
 - answer: Soru verideki tablolarla cevaplanabiliyor.
 - not_in_data: Sorulan bilgi veride yok (olmayan yıl, olmayan konu, gelecek tahmini).
-- scope_warning: İlgili veri var ama istenen karşılaştırma ya da oran, iki tarafın kapsamı (dönem, bölge ya da ölçülen şey) farklı olduğu için doğrudan verilirse yanıltıcı olur. Tablo notlarına bak.
+- scope_warning: İlgili veri var ama istenen karşılaştırma ya da oran, iki tarafın kapsamı (dönem, bölge ya da ölçülen şey) farklı olduğu için doğrudan verilirse yanıltıcı olur. Kapsamlar farklıysa, ortak kısmı alıp hizalayabilsen bile durum scope_warning'dir. Tablo notlarına bak.
 
 SQL kuralları:
 - DuckDB söz dizimi. Tek bir SELECT ifadesi (WITH kullanılabilir); PIVOT ve EXPLAIN kullanılamaz.
