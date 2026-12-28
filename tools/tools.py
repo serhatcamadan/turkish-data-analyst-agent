@@ -27,6 +27,21 @@ def error_text(error: Exception) -> str:
     return "HATA: " + PATH_PATTERN.sub("<yol>", message)[:MAX_ERROR_CHARS]
 
 
+def answer_result(db_path: Path, sql: str) -> tuple[dict | None, str | None]:
+    """Run the SQL an answer came with: (result, None), or (None, failure).
+
+    Both systems use this, so the table is built and fails in the same way.
+    """
+    try:
+        with connect_readonly(db_path) as con:
+            return execute(con, sql), None
+    except (duckdb.Error, RejectedSQL) as error:
+        return None, error_text(error)
+    except Exception as error:
+        # For example a value Python cannot represent.
+        return None, f"unreadable result: {type(error).__name__}"
+
+
 def list_tables() -> str:
     return "\n".join(f"{name}: {table['summary']}" for name, table in TABLES.items())
 

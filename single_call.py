@@ -4,14 +4,9 @@ import json
 import time
 from pathlib import Path
 
-import duckdb
-
 from config import EFFORT, MAX_TOKENS, MODEL, STATUSES
 from llm import cost_usd
-from safety.connection import connect_readonly
-from safety.execute import execute
-from safety.rules import RejectedSQL
-from tools.tools import error_text
+from tools.tools import answer_result
 
 ANSWER_SCHEMA = {
     "type": "object",
@@ -83,14 +78,7 @@ def ask(client, question: str, system_prompt: str, db_path: Path) -> dict:
         # Only an answer has a table. SQL sent with another status is ignored.
         if answer["status"] == "answer":
             record["sql"] = answer["sql"]
-            try:
-                with connect_readonly(db_path) as con:
-                    record["result"] = execute(con, answer["sql"])
-            except (duckdb.Error, RejectedSQL) as error:
-                record["failure"] = error_text(error)
-            except Exception as error:
-                # For example a value Python cannot represent.
-                record["failure"] = f"unreadable result: {type(error).__name__}"
+            record["result"], record["failure"] = answer_result(db_path, answer["sql"])
 
     record["seconds"] = round(time.perf_counter() - start, 3)
     return record
