@@ -1,0 +1,16 @@
+[project]
+name = "turkish-data-analyst-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.25.0",
+    "duckdb==2.0.1",
+    "fastapi>=0.169.1",
+    "python-dotenv>=1.2.5",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
