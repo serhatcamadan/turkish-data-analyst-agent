@@ -23,6 +23,10 @@ The suffix `_v2` in a file name means the second, harder question set (`test_v2`
 
 **The final agent score is optimistic.** The change was made after reading the wrong answers on these same questions. The single call got no such round. Differences of one or two questions are within what was seen from run to run.
 
+## Was an agent needed?
+
+In my view, no: for this task a single model call was enough. The final agent was 0.67 questions behind the single call on `test` and 2 questions ahead on `test_v2`, a small gain at best, and only after a round of fixes that the single call did not get. For that it cost about 2.8 times as much and took about 1.8 times as long per question.
+
 ## The one change
 
 The description of the `sql` argument of `submit_answer` now says that the user sees the table of this query and not the sentence, that every requested name and number must be in it, and that no unrequested rows may be returned. The prompt, the limits and the single call did not change.
