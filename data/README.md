@@ -17,3 +17,14 @@ and are never edited.
 | `izsu-su-uretiminin-aylara-ve-kaynaklara-gore-dagilimi.csv` | Water production by month and source | [dataset](https://acikveri.bizizmir.com/en/dataset/su-uretiminin-aylara-ve-kaynaklara-gore-dagilimi) |
 
 All files are semicolon separated and UTF-8 encoded with a byte order mark.
+
+## Build the database
+
+Run from the repository root:
+
+```bash
+uv run python -m data.build_db   # writes data/su.duckdb
+uv run python -m data.check_db   # sanity checks
+```
+
+Tables and columns are described in [the data dictionary](../docs/data_dictionary.md).

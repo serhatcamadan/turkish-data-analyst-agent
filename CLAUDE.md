@@ -78,6 +78,13 @@ Bu dört kural her fazda geçerlidir. Başka bir talimatla çelişirse bunlar ö
 - Birleştirme satırları çoğaltabilir. Önce iki tarafı ilçe ve yıla göre topla, sonra birleştir.
 - `ı/i` ve `I/İ`: Python'un `lower()` işlevi de DuckDB'nin `lower()` ve `strip_accents()` işlevleri de bunu tek başına çözmez.
 
+- Yıllar örtüşmüyor: tüketim 2014–2024 (2024'te 9 ay), abone 2007–2023, üretim 2009–2025 (2025'te 11 ay).
+- `toplam_tuketim_m3` toplamdır (kaynaktaki adı `ORTALAMA_TUKETIM`). Su tüketimi için `abonelik_turu = 'Su'`; atıksu tarafında imkânsız değerler var.
+- `abone` tablosunda birebir aynı satırlar gerçek kayıttır (varsayım: mahalle kırılımı). Silinmez, toplanır.
+- `abone.abone_sayisi` ile `tuketim.abone_adedi` karşılaştırılmaz.
+- Tarifedeki abone tipi adları tüketim ve abone tablolarındakilerle eşleşmez.
+- Bazı yıllarda tüketim üretimi geçiyor; bu iki tablodan kayıp ya da kaçak oranı hesaplanmaz.
+
 Faz 1'de yenilerini bulunca bu listeye ekle.
 
 ## Kod kuralları
@@ -92,7 +99,7 @@ Faz 1'de yenilerini bulunca bu listeye ekle.
 
 Her fazın sonunda bu bölümü güncelle.
 
-- Şu anki faz: 0 tamamlandı, sıradaki 1
+- Şu anki faz: 1 tamamlandı, sıradaki 2
 - Toplam API harcaması: 0,000041 $ (1 çağrı)
-- Alınan kararlar: paketler `uv` ile yönetiliyor (`pyproject.toml`, `uv.lock`); plan `docs/PLAN.md` içinde; deneme betikleri `scripts/`, model ve fiyatlar `config.py` içinde
+- Alınan kararlar: paketler `uv` ile yönetiliyor (`pyproject.toml`, `uv.lock`); plan `docs/PLAN.md` içinde; deneme betikleri `scripts/`, model ve fiyatlar `config.py` içinde; veritabanı `uv run python -m data.build_db` ile üretilir; veri sözlüğü `docs/data_dictionary.md`; üretimde değeri farklı 8 tekrarda büyük olan alınır; 10⁹ m³ üstü tüketim `NULL`
 - Açık sorular: `claude-haiku-5-5` varsayılan olarak düşünme (thinking) kullanıyor; iki sistem için ortak `effort` ayarı Faz 4'ten önce kararlaştırılacak

@@ -129,35 +129,35 @@ Dört ham dosyayı tek bir DuckDB dosyasına çevir ve verinin neyi söyleyip ne
 - Kodlama UTF-8 mi Windows-1254 mü? (ş, ğ, İ bozuksa ikincisi)
 - Ondalık ayracı virgül mü?
 
-**❌ 3. Bir satır neyi anlatıyor?**
+**✅ 3. Bir satır neyi anlatıyor?**
 - Her tablo için tek cümle yaz: "1 satır = 1 mahallenin 1 aydaki 1 abone türü" gibi
 - Her sütunun adını, tipini, birimini, örneğini not et
 - Bu cümle yanlışsa bütün toplamlar yanlış çıkar
 
-**❌ 4. Temizle**
+**✅ 4. Temizle**
 - Sayıları sayıya, yıl ve ayı tamsayıya çevir
 - Baştaki ve sondaki boşlukları sil
 - Türkçe tuzağı: Python'da "I".lower() "i" verir, "ı" değil
 - Sildiğin ya da değiştirdiğin satır sayısını yaz
 
-**❌ 5. Ortak anahtarı kur**
+**✅ 5. Ortak anahtarı kur**
 - Tablolar ilçe ve yıl üzerinden birleşecek
 - İlçe adları dört dosyada aynı yazılmış mı?
 - Abone türü adları birbirini tutuyor mu?
 - Uymayanlar için küçük bir eşleştirme tablosu yap
 
-**❌ 6. Veritabanını tek komutla üret**
+**✅ 6. Veritabanını tek komutla üret**
 - data/build_db.py ham dosyaları okuyup su.duckdb yazar
 - Tablolar: tuketim, abone, tarife, uretim
 - Dosyayı silip betiği yeniden çalıştırınca aynı sonuç çıkmalı
 
-**❌ 7. Sağlamasını yap**
+**✅ 7. Sağlamasını yap**
 - Ham satır sayısı ile tablo satır sayısı tutuyor mu?
 - 30 ilçe var mı? Hangi yıllar var?
 - Son yıl 12 ayın tamamını içeriyor mu?
 - Boş, eksi ve yinelenen satırları say
 
-**❌ 8. Tuzak listesini yaz**
+**✅ 8. Tuzak listesini yaz**
 - Üretim 11 merkez ilçeyi kapsar, tüketim bütün ilçeleri
 - Üretim sayılarına Menderes, Menemen ve Urla'ya aktarılan suyun bir kısmı da giriyor
 - Yıllar örtüşmüyor: tüketim 2014–2024 (2024'te 9 ay), abone 2007–2023, üretim 2009–2025 (2025'te 11 ay)
@@ -181,11 +181,11 @@ Dört ham dosyayı tek bir DuckDB dosyasına çevir ve verinin neyi söyleyip ne
 - Ham dosyayı Excel'de açıp üstüne kaydetmek
 
 **KAPI 1**
-- [ ] build_db.py sıfırdan tek komutla çalışıyor
-- [ ] Satır sayıları ham dosyayla tutuyor, fark varsa açıklaması yazılı
-- [ ] Her tablo için "1 satır = ..." cümlesi yazılı
-- [ ] İlçe ve yıl birleşimi deneme sorgusunda satır çoğaltmıyor
-- [ ] Tuzak listesinde en az 3 madde var
+- ✅ build_db.py sıfırdan tek komutla çalışıyor
+- ✅ Satır sayıları ham dosyayla tutuyor, fark varsa açıklaması yazılı
+- ✅ Her tablo için "1 satır = ..." cümlesi yazılı
+- ✅ İlçe ve yıl birleşimi deneme sorgusunda satır çoğaltmıyor
+- ✅ Tuzak listesinde en az 3 madde var
 
 **Eksik varsa**
 Tüketim dosyası inmiyorsa takılma: abone sayıları ve tarifelerle devam et, soruları ona göre yaz. Toplamlar tutmuyorsa 3. adıma dön; sorun çoğu zaman satırın anlamındadır.

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from raw_files import FILES, load
+from data.raw_files import FILES, load
 
 DB_PATH = Path(__file__).parent / "su.duckdb"
 
