@@ -33,7 +33,8 @@ from run_log import append_record, new_log
 from single_call import ask
 
 RESULTS_DIR = EVAL_DIR.parent / "results"
-RESULT_NAMES = {"single": "single_call", "agent": "agent_v1"}
+# The agent's name changes with each measured version; earlier results stay.
+RESULT_NAMES = {"single": "single_call", "agent": "agent_v2"}
 # Test sets and what their result file name ends with. Only dev has none.
 RESULT_SUFFIXES = {"test": "", "test_v2": "_v2"}
 

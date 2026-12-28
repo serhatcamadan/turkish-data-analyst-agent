@@ -324,8 +324,8 @@ def test_nothing_runs_without_a_yes(db_path, monkeypatch, capsys):
     assert "Estimated cost" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("dataset, name", [("test", "agent_v1.json"), ("test_v2", "agent_v1_v2.json")])
-def test_the_first_agent_score_is_not_overwritten(tmp_path, monkeypatch, dataset, name):
+@pytest.mark.parametrize("dataset, name", [("test", "agent_v2.json"), ("test_v2", "agent_v2_v2.json")])
+def test_a_measured_agent_score_is_not_overwritten(tmp_path, monkeypatch, dataset, name):
     (tmp_path / name).write_text("{}")
     monkeypatch.setattr("sys.argv", ["run", "--system", "agent", "--dataset", dataset])
     monkeypatch.setattr(eval.run, "RESULTS_DIR", tmp_path)

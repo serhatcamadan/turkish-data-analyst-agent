@@ -49,7 +49,9 @@ TOOL_DEFINITIONS = [
             "sql": {
                 "anyOf": [{"type": "string"}, {"type": "null"}],
                 "description": "status answer ise sorunun istediği tabloyu döndüren sorgu, değilse null. "
-                "Tablo bu sorgu yeniden çalıştırılarak üretilir.",
+                "Kullanıcının gördüğü sonuç cümlen değil, bu sorgu yeniden çalıştırılarak üretilen tablodur. "
+                "Sorunun istediği her ad ve sayı tabloda olmalı; hesabı ve seçimi cümlede değil SQL'de yap; "
+                "istenmeyen satır döndürme.",
             },
         },
     ),
