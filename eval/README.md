@@ -27,3 +27,23 @@ Format example (not one to reuse):
 the result to each record as `expected`.
 
 Questions are answered as of the fixed date `EVAL_TODAY` in `config.py`.
+
+## Ambiguity rules
+
+- Spelling without Turkish characters means the real name: "karsiyaka" is
+  Karşıyaka.
+- "Geçen sene" is the year of the fixed date minus one.
+- If the year asked about is not in the data, the answer has to say so. Picking
+  another year silently is wrong.
+
+## Scoring
+
+- `answer`: the result tables are compared (`compare.py`), not the SQL text.
+  Column names and extra columns are ignored, row order counts only when
+  `order_matters` is `true`, and decimals may differ by 0.01.
+- `not_in_data` and `scope_warning`: scored by status.
+- Answering `not_in_data` when the data does hold the answer is an error.
+
+`uv run python -m eval.verify_answers` recomputes 12 test answers from the raw
+files without SQL. That script describes test questions, so the rule for
+`test.jsonl` applies to it too.
