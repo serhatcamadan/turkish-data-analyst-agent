@@ -6,7 +6,7 @@ All numbers come from the files in `results/`. Each system was measured three ti
 |---|---|
 | `single_call.json`, `single_call_v2.json` | One model call, then the SQL is run once |
 | `agent_v1.json`, `agent_v1_v2.json` | Agent, first score |
-| `agent_final.json`, `agent_final_v2.json` | Agent after one change (copies of `agent_v2*.json`) |
+| `agent_final.json`, `agent_final_v2.json` | Agent after one change |
 
 The suffix `_v2` in a file name means the second, harder question set (`test_v2`).
 
