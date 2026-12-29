@@ -9,7 +9,7 @@ gösteren bir agent. Döngü, hiçbir agent framework'ü kullanmadan sıfırdan 
 **Canlı demo: <https://data-analyst-agent.duckdns.org>** (ziyaretçi başına ve günlük
 soru sınırı vardır)
 
-<!-- 20 saniyelik kayıt buraya -->
+https://github.com/user-attachments/assets/7ade78fe-572e-46b7-af22-007fa5be2d2d
 
 Projenin sorduğu soru: **Bu işte agent, tek bir LLM çağrısından gerçekten daha mı
 iyi, yoksa yalnızca daha mı pahalı?** İki sistem de aynı model, aynı şema metni ve

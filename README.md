@@ -9,7 +9,7 @@ query. The loop is written from scratch, without an agent framework.
 **Live demo: <https://data-analyst-agent.duckdns.org>** (the interface is in Turkish;
 there is a limit per visitor and per day)
 
-<!-- 20 second recording goes here -->
+https://github.com/user-attachments/assets/7ade78fe-572e-46b7-af22-007fa5be2d2d
 
 The project asks one question: **is an agent really better at this than a single LLM
 call, or only more expensive?** Both were built with the same model, schema text and
