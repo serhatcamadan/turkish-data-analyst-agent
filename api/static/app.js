@@ -114,16 +114,29 @@ async function ask(question) {
   setBusy(true);
   showState("loading");
   try {
-    const response = await fetch("/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
-    });
-    const reply = await response.json();
-    if (response.ok) show(reply);
-    else showError(reply.error);
-  } catch {
-    showError("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
+    let response, reply;
+    try {
+      response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      reply = await response.json();
+    } catch (problem) {
+      console.error(problem);
+      showError("Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.");
+      return;
+    }
+    if (!response.ok) {
+      showError(reply.error);
+      return;
+    }
+    try {
+      show(reply);
+    } catch (problem) {
+      console.error(problem);
+      showError("Cevap geldi ama ekranda gösterilemedi. Sayfayı yenileyip tekrar deneyin.");
+    }
   } finally {
     setBusy(false);
   }
