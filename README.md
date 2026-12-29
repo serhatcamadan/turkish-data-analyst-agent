@@ -155,3 +155,39 @@ uv run python -m scripts.preview_site
 ```bash
 uv run python -m pytest tests -q
 ```
+
+## Limits of the data
+
+| Data | Covers | Note |
+|---|---|---|
+| Water consumption | 2014 – September 2024 | 2024 is a partial year |
+| Subscribers | 2007 – 2023 | |
+| Tariffs | by the date a price took effect | tariff subscriber types do not match those of the other tables |
+| Water production | 2009 – 2025 | 2025 has 11 months; only the 11 districts of the old metropolitan area |
+
+Production cannot be set against consumption: the areas differ, so no loss or leakage
+rate can be computed. The data was downloaded on 2026-12-28 and is not updated.
+
+## Data source and licence
+
+The data is published by İzmir Metropolitan Municipality / İZSU. The dataset pages
+name the [İzmir Metropolitan Municipality Open Data License](https://acikveri.bizizmir.com/en/license),
+and the portal states [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- [Water consumption by district and neighbourhood](https://acikveri.bizizmir.com/tr/dataset/yillik-ilce-ve-mahalle-bazli-su-tuketim-miktarlari)
+- [Subscriber counts by district](https://acikveri.bizizmir.com/en/dataset/yillik-ilce-bazinda-abone-sayilari)
+- [Water and wastewater tariffs](https://acikveri.bizizmir.com/en/dataset/yillik-tarife-bilgileri-artislari)
+- [Water production by month and source](https://acikveri.bizizmir.com/en/dataset/su-uretiminin-aylara-ve-kaynaklara-gore-dagilimi)
+
+Changes made to it ([data/build_db.py](data/build_db.py)):
+
+- Columns were renamed and typed, and extra spaces in text were removed.
+- Monthly consumption of 1 billion m³ or more is physically impossible and was emptied;
+  the row is kept.
+- Repeated production rows were merged, keeping the larger value where they differ.
+- The lower and upper bound of each tariff band were added as separate columns.
+
+Details of the tables: [docs/data_dictionary.md](docs/data_dictionary.md) (Turkish).
+
+The code is under the [MIT licence](LICENSE). The font, Plus Jakarta Sans, is under the
+[SIL Open Font License](api/static/fonts/LICENSE).

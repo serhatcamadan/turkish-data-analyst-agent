@@ -153,3 +153,39 @@ uv run python -m scripts.preview_site
 ```bash
 uv run python -m pytest tests -q
 ```
+
+## Verinin sınırları
+
+| Veri | Kapsam | Not |
+|---|---|---|
+| Su tüketimi | 2014 – Eylül 2024 | 2024 yarım yıldır |
+| Abone sayıları | 2007 – 2023 | |
+| Tarife | fiyatın yürürlüğe girdiği tarihe göre | tarifedeki abone tipleri diğer tablolarla eşleşmez |
+| Su üretimi | 2009 – 2025 | 2025'te 11 ay var; yalnızca eski metropol alanındaki 11 ilçe |
+
+Üretim tüketimle oranlanamaz: kapsadıkları alan farklıdır, bu yüzden kayıp ya da
+kaçak oranı hesaplanamaz. Veri 2026-12-28'de indirildi ve güncellenmiyor.
+
+## Veri kaynağı ve lisans
+
+Veriyi İzmir Büyükşehir Belediyesi / İZSU yayımlar. Veri seti sayfaları
+[İzmir Büyükşehir Belediyesi Açık Veri Lisansı](https://acikveri.bizizmir.com/en/license)'nı,
+portal ise [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lisansını belirtir.
+
+- [İlçe ve mahalle bazında su tüketimi](https://acikveri.bizizmir.com/tr/dataset/yillik-ilce-ve-mahalle-bazli-su-tuketim-miktarlari)
+- [İlçe bazında abone sayıları](https://acikveri.bizizmir.com/en/dataset/yillik-ilce-bazinda-abone-sayilari)
+- [Su ve atıksu tarifeleri](https://acikveri.bizizmir.com/en/dataset/yillik-tarife-bilgileri-artislari)
+- [Aylara ve kaynaklara göre su üretimi](https://acikveri.bizizmir.com/en/dataset/su-uretiminin-aylara-ve-kaynaklara-gore-dagilimi)
+
+Veride yapılan değişiklikler ([data/build_db.py](data/build_db.py)):
+
+- Sütunların adları ve tipleri düzenlendi, metinlerdeki fazla boşluklar temizlendi.
+- Aylık 1 milyar m³ ve üzeri tüketim fiziksel olarak imkânsızdır; bu değerler boşaltıldı,
+  satır korundu.
+- Tekrarlanan üretim satırları birleştirildi; değerler farklıysa büyük olan alındı.
+- Her tarife kademesinin alt ve üst sınırı ayrı sütun olarak eklendi.
+
+Tabloların ayrıntısı: [docs/data_dictionary.md](docs/data_dictionary.md).
+
+Kod [MIT lisansı](LICENSE) altındadır. Yazı tipi Plus Jakarta Sans,
+[SIL Open Font License](api/static/fonts/LICENSE) altındadır.
