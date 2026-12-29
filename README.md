@@ -1,0 +1,119 @@
+# Turkish Data Analyst Agent
+
+**English** · [Türkçe](README.tr.md)
+
+An agent that turns a Turkish question about İzmir's open water data into SQL, runs
+it safely, fixes its own errors and shows the answer together with the table and the
+query. The loop is written from scratch, without an agent framework.
+
+**Live demo: <https://data-analyst-agent.duckdns.org>** (the interface is in Turkish;
+there is a limit per visitor and per day)
+
+<!-- 20 second recording goes here -->
+
+The project asks one question: **is an agent really better at this than a single LLM
+call, or only more expensive?** Both were built with the same model, schema text and
+safety layers, and measured on the same questions.
+
+Example questions:
+
+- *2021'de abonelik gruplarını toplam su tüketimine göre çoktan aza sırala.*
+  (Rank the subscriber groups by total water use in 2021.)
+- *2023'te üretilen su aylara göre nasıl değişti?*
+  (How did monthly water production change in 2023?)
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Question in Turkish] --> A{Agent loop<br>max 8 steps}
+    A -->|list_tables, describe_table, run_sql| S[Safety layers]
+    S --> D[(DuckDB<br>read only)]
+    D -->|rows or error text| A
+    A -->|submit_answer: status, text, SQL| C[Code runs the SQL again]
+    C --> R[Sentence, chart, table, SQL]
+```
+
+The model never writes the final table: the code builds it from the submitted query.
+A failed query goes back to the model as a short error it can act on. Every query
+passes the single-`SELECT` rule and runs on a locked, read-only connection with no
+file or network access, under time, row and size limits.
+
+## Results
+
+![Correct answers, cost and time of the single call and the agent](docs/images/results-en.svg)
+
+| Set | System | Correct of 30, mean (range) | Model calls per question | Cost of 90 runs | Seconds per question | Wrong "not in data" |
+|---|---|---|---|---|---|---|
+| test | single call | 29.67 (29–30) | 1.00 | $0.057 | 3.33 | 0 |
+| test | agent, first | 27.67 (27–28) | 4.49 | $0.153 | 6.47 | 0 |
+| test | agent, final | 29.00 (28–30) | 4.54 | $0.160 | 6.26 | 0 |
+| test_v2 | single call | 25.67 (25–27) | 1.00 | $0.058 | 3.46 | 3 |
+| test_v2 | agent, first | 25.33 (24–27) | 4.57 | $0.164 | 6.41 | 0 |
+| test_v2 | agent, final | 27.67 (27–29) | 4.51 | $0.161 | 6.19 | 0 |
+
+Model `claude-haiku-5-5`, three runs of each set, date fixed at 2024-10-01.
+
+**Was an agent needed?** In my view, no: for this task a single model call was enough.
+
+Read the numbers with these in mind:
+
+- **The final agent score is optimistic.** Its one change was made after reading the
+  wrong answers to these same questions. The single call got no such round.
+- Differences of one or two questions are within the variation between runs.
+- `test_v2` is a harder set, written after the single call's result on `test` was
+  known and before the agent existed.
+- The first `test_v2` measurement was interrupted and then run again from the start.
+- Both systems are told the known traps of the data in the schema text.
+
+The causes of the wrong answers, question by question, are in
+[docs/evaluation.md](docs/evaluation.md).
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/), or Docker, and an Anthropic API key.
+Asking a question calls the API and costs money.
+
+**1. Get the code and the data.** The raw data is not in the repository.
+
+```bash
+git clone https://github.com/serhatcamadan/turkish-data-analyst-agent.git
+cd turkish-data-analyst-agent
+```
+
+Download the four CSV files listed in [data/README.md](data/README.md) into
+`data/raw/`, under the file names given there.
+
+**2. Add your key.**
+
+```bash
+cp .env.example .env   # then fill in ANTHROPIC_API_KEY
+```
+
+**3a. Start with Docker** (the same setup as the demo):
+
+```bash
+docker compose up -d --build
+```
+
+**3b. Or start with uv:**
+
+```bash
+uv run python -m data.build_db
+uv run uvicorn api.app:create_app --factory
+```
+
+Then open <http://127.0.0.1:8000>.
+
+**Without a key**, after `build_db` you can look at the interface with canned answers
+and browse the data. Open <http://127.0.0.1:8001> after:
+
+```bash
+uv run python -m scripts.preview_site
+```
+
+**Tests** use a fake model, so they need no key and cost nothing:
+
+```bash
+uv run python -m pytest tests -q
+```
