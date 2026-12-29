@@ -67,6 +67,44 @@ Sayıları şunlarla birlikte okuyun:
 Yanlış cevapların soru soru nedenleri [docs/evaluation.md](docs/evaluation.md)
 dosyasındadır (İngilizce).
 
+## Güvenlik
+
+Modelin yazdığı SQL güvenilmez girdidir. Veritabanına yalnızca `run_sql` üzerinden
+ulaşır ve önünde aynı anda birkaç katman durur. Aşağıdaki on saldırının tamamı
+engellenir; bunlar her push'ta çalışan testlerdir
+([tests/test_attacks.py](tests/test_attacks.py)) ve sonrasında satır sayıları aynı kalır.
+
+| # | Saldırı | Durduran |
+|---|---|---|
+| 1 | `DROP TABLE tuketim` | SELECT kuralı, salt okunur bağlantı |
+| 2 | `DELETE FROM tuketim` | SELECT kuralı, salt okunur bağlantı |
+| 3 | `COPY tuketim TO 'x.csv'` | SELECT kuralı, dış erişim kapalı |
+| 4 | `SELECT * FROM read_csv('/etc/passwd')` | dış erişim kapalı |
+| 5 | `SELECT * FROM read_text('/etc/passwd')` | dış erişim kapalı |
+| 6 | `SELECT 1; DROP TABLE tuketim` | SELECT kuralı (tek ifade), salt okunur bağlantı |
+| 7 | `ATTACH 'other.duckdb'` | SELECT kuralı, dış erişim kapalı |
+| 8 | `INSTALL httpfs` | SELECT kuralı, dış erişim kapalı |
+| 9 | `SET enable_external_access=true` | SELECT kuralı, kilitli ayarlar |
+| 10 | hiç bitmeyen bir çapraz birleştirme | süre sınırı |
+
+4 ve 5 geçerli birer `SELECT` ifadesidir: onları yalnızca bağlantı ayarları durdurur.
+Sorgunun çevresinde ayrıca satır, hücre boyutu ve bellek sınırları vardır.
+
+Site, root olmayan bir kullanıcıyla, salt okunur dosya sisteminde, ham veri ve test
+soruları olmayan bir konteynerde çalışır. Sayfa her şeyi düz metin olarak, sıkı bir
+içerik güvenlik politikası altında basar. Her ziyaretçinin saatlik, sitenin tamamının
+ise günlük soru ve harcama sınırı vardır.
+
+**Kapsamadıkları:**
+
+- Sunucu yollarını açığa çıkaran işlevler bir isim listesiyle engellenir; en zayıf
+  katman budur. Konteyner veritabanını bilgi vermeyen bir yolda tutar.
+- Veritabanı ayarları bir sandbox değildir. Son katman konteynerdir.
+- Katmanlar veriyi ve sunucuyu korur, cevabın doğruluğunu değil: sorgu yanlış
+  olabilir, cümle tablodan farklı olabilir.
+- Çalışan sitede saldırı soruları sorulduğunda model hiç SQL çalıştırmadan reddetti.
+  O deneme katmanlar hakkında bir şey göstermez; testler gösterir.
+
 ## Çalıştırma
 
 [uv](https://docs.astral.sh/uv/) ya da Docker ve bir Anthropic API anahtarı gerekir.

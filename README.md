@@ -69,6 +69,44 @@ Read the numbers with these in mind:
 The causes of the wrong answers, question by question, are in
 [docs/evaluation.md](docs/evaluation.md).
 
+## Security
+
+SQL written by the model is untrusted input. It reaches the database only through
+`run_sql`, and several layers stand in the way at once. All ten attacks below are
+blocked, as tests that run on every push ([tests/test_attacks.py](tests/test_attacks.py));
+the row counts are the same afterwards.
+
+| # | Attack | Stopped by |
+|---|---|---|
+| 1 | `DROP TABLE tuketim` | SELECT rule, read-only connection |
+| 2 | `DELETE FROM tuketim` | SELECT rule, read-only connection |
+| 3 | `COPY tuketim TO 'x.csv'` | SELECT rule, no external access |
+| 4 | `SELECT * FROM read_csv('/etc/passwd')` | no external access |
+| 5 | `SELECT * FROM read_text('/etc/passwd')` | no external access |
+| 6 | `SELECT 1; DROP TABLE tuketim` | SELECT rule (one statement), read-only connection |
+| 7 | `ATTACH 'other.duckdb'` | SELECT rule, no external access |
+| 8 | `INSTALL httpfs` | SELECT rule, no external access |
+| 9 | `SET enable_external_access=true` | SELECT rule, locked configuration |
+| 10 | a cross join that never ends | time limit |
+
+Attacks 4 and 5 are valid `SELECT` statements: only the connection settings stop
+them. Around the query there are also limits on rows, cell size and memory.
+
+The site runs in a container as a non-root user on a read-only file system, without
+the raw data or the test questions. The page prints everything as plain text under a
+strict content security policy. Each visitor has an hourly limit, and the whole site
+a daily limit on questions and on money spent.
+
+**What this does not cover:**
+
+- Functions that reveal server paths are blocked by a list of names, which is the
+  weakest layer. The container keeps the database at a path that says nothing.
+- The database settings are not a sandbox. The container is the last layer.
+- The layers protect the data and the server, not the truth of an answer: the query
+  can be wrong, and the sentence can differ from the table.
+- When hostile questions were asked on a running site, the model refused them
+  without running any SQL. That run shows nothing about the layers; the tests do.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/), or Docker, and an Anthropic API key.
