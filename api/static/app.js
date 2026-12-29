@@ -184,7 +184,7 @@ $("theme").addEventListener("click", () => {
 themeLabel();
 
 window.addEventListener("resize", () => {
-  if (current.plan && current.plan.kind === "line" && !$("panel-chart").hidden && !$("result").hidden) {
+  if (current.plan && current.plan.kind === "line" && !$("panel-chart").hidden && !$("result").hidden && !$("ask-view").hidden) {
     drawChart($("chart"), current.result, current.plan);
   }
 });

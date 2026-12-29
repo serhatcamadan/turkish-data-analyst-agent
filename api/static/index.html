@@ -17,6 +17,12 @@
       </div>
       <p class="lead">İzmir'in açık su verilerine Türkçe soru sorun. Cevap, grafik, tablo ve çalıştırılan SQL birlikte gelir.</p>
 
+      <nav class="views" aria-label="Bölümler">
+        <button type="button" id="nav-ask" aria-pressed="true">Soru sor</button>
+        <button type="button" id="nav-browse" aria-pressed="false">Veriyi incele</button>
+      </nav>
+
+      <div id="ask-controls">
       <form id="form" class="ask">
         <label for="question" class="sr-only">Sorunuz</label>
         <textarea id="question" rows="2" maxlength="300" required placeholder="Sorunuzu yazın…" aria-describedby="hint"></textarea>
@@ -30,10 +36,13 @@
         <li><button type="button">Verilerde kaç ilçe var?</button></li>
         <li><button type="button">2035'te İzmir'de kaç su abonesi olacak?</button></li>
       </ul>
+      <p class="hint">Ne soracağınızı bilmiyor musunuz? <button type="button" id="to-browse" class="link">Önce veriye göz atın</button></p>
+      </div>
     </div>
   </header>
 
   <main class="column">
+    <div id="ask-view">
     <section id="empty" class="card">
       <h2>Henüz soru sorulmadı</h2>
       <p class="secondary">Yukarıya bir soru yazın ya da örneklerden birini seçin.</p>
@@ -85,9 +94,38 @@
         </div>
       </div>
     </article>
+    </div>
+
+    <div id="browse-view" hidden>
+      <section class="card">
+        <h2>Elimizde hangi veriler var?</h2>
+        <p class="secondary">Aşağıdan birini seçin. Satırlara bakın, yıl ya da ilçe seçip daraltın, sonra merak ettiğinizi sorun.</p>
+        <ul id="datasets" class="datasets"></ul>
+        <p id="browse-error" role="alert" hidden>Veri yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p>
+      </section>
+
+      <section id="dataset" class="card" hidden>
+        <h2 id="dataset-title"></h2>
+        <p id="dataset-row" class="secondary"></p>
+        <p class="chart-title">Bu veriye şunları sorabilirsiniz (dokunun, sorulsun):</p>
+        <ul id="dataset-examples" class="chips"></ul>
+        <div class="filters">
+          <label>Yıl <select id="year"></select></label>
+          <label id="district-field">İlçe <select id="district"></select></label>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Veri satırları">
+          <table id="data-table"></table>
+        </div>
+        <div class="pager">
+          <button type="button" id="previous" class="quiet">Önceki</button>
+          <span id="page-info" class="secondary" role="status"></span>
+          <button type="button" id="next" class="quiet">Sonraki</button>
+        </div>
+      </section>
+    </div>
 
     <footer class="secondary">
-      <p>Sorunuz cevaplanmak üzere Anthropic API'sine gönderilir. Soru ve cevap, hataları incelemek için kaydedilir; bu kayda IP adresiniz eklenmez.</p>
+      <p>Sorunuz cevaplanmak üzere Anthropic API'sine gönderilir. Soru ve cevap, site sahibinin hataları incelemesi için kaydedilir; bu kayda IP adresiniz eklenmez.</p>
       <p>Veri: İzmir Büyükşehir Belediyesi / İZSU açık verileri. Tüketim 2014 – Eylül 2024, abone sayıları 2007 – 2023, üretim 2009 – 2025 (2025'te 11 ay).</p>
       <p>Cevaplar yapay zekâ ile üretilir ve <strong>yanlış olabilir</strong>. Cümledeki sayı tablodakinden farklıysa tabloyu ve SQL'i esas alın.</p>
     </footer>
@@ -97,5 +135,6 @@
   <script src="/static/chart.js"></script>
   <script src="/static/table.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/browse.js"></script>
 </body>
 </html>

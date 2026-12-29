@@ -10,7 +10,7 @@ from pathlib import Path
 
 import anthropic
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +18,8 @@ from pydantic import BaseModel
 
 from agent.answer import ask
 from agent.prompt import agent_prompt
+from api import datasets
+from api.admin import MIN_PASSWORD_CHARS, admin_router
 from api.limits import Limits
 from data.build_db import DB_PATH
 from llm import cost_usd
@@ -26,6 +28,10 @@ from run_log import append_record
 MAX_QUESTION_CHARS = 300
 # Questions answered at the same time. One can take up to a minute.
 MAX_RUNNING = 2
+# Pages of data being read at the same time. Each takes a fraction of a second.
+MAX_READING = 4
+# Refused questions cost nothing to send, so their logging stops at this size.
+MAX_LOG_BYTES = 20_000_000
 STATIC_DIR = Path(__file__).parent / "static"
 # The page loads nothing from elsewhere and runs no inline script, so text that
 # slipped into the page as markup still could not run.
@@ -41,6 +47,7 @@ STATE_DIR = Path(__file__).parent.parent / "var"
 EMPTY_QUESTION = "Lütfen bir soru yazın."
 LONG_QUESTION = f"Soru en fazla {MAX_QUESTION_CHARS} karakter olabilir."
 BAD_REQUEST = "İstek anlaşılamadı."
+NO_DATASET = "Böyle bir veri seti yok."
 BUSY = "Şu anda başka sorular cevaplanıyor. Lütfen biraz sonra tekrar deneyin."
 UNAVAILABLE = "Şu anda cevap veremiyorum. Lütfen biraz sonra tekrar deneyin."
 NO_ANSWER = "Bu soruyu cevaplayamadım. Soruyu daha açık yazıp tekrar deneyebilirsiniz."
@@ -101,6 +108,13 @@ def log_question(path: Path, lock: threading.Lock, record: dict) -> None:
         log.exception("The question could not be logged")
 
 
+def log_refused(path: Path, lock: threading.Lock, question: str, reason: str) -> None:
+    """A question that never reached the model."""
+    if path.exists() and path.stat().st_size > MAX_LOG_BYTES:
+        return
+    log_question(path, lock, {"question": question[:MAX_QUESTION_CHARS], "failure": reason})
+
+
 def record_spending(limits: Limits, usd: float) -> None:
     """A full disk must not throw away an answer that has been paid for."""
     try:
@@ -124,6 +138,9 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
     limits = Limits(state_dir / "limits.sqlite")
     questions, writing = state_dir / "questions.jsonl", threading.Lock()
     running = threading.BoundedSemaphore(MAX_RUNNING)
+    reading = threading.BoundedSemaphore(MAX_READING)
+    # The data does not change while the site runs.
+    about_data = datasets.overview(db_path)
     # No generated documentation pages: nothing but the page and its two routes.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -147,6 +164,32 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
     def health():
         return {"status": "ok"}
 
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if len(password) >= MIN_PASSWORD_CHARS:
+        app.include_router(admin_router(password, questions))
+    elif password:
+        log.warning("The log page is off: ADMIN_PASSWORD needs %s characters", MIN_PASSWORD_CHARS)
+
+    @app.get("/datasets")
+    def list_datasets():
+        return about_data
+
+    @app.get("/datasets/{name}")
+    def read_dataset(
+        name: str,
+        page: int = Query(1, ge=1, le=datasets.MAX_PAGE),
+        yil: int | None = Query(None, ge=1900, le=2100),
+        ilce: str | None = Query(None, max_length=40),
+    ):
+        if name not in datasets.DATASETS:
+            return error(404, NO_DATASET)
+        if not reading.acquire(blocking=False):
+            return error(503, BUSY)
+        try:
+            return datasets.page(db_path, name, page, yil, ilce)
+        finally:
+            reading.release()
+
     # A plain def: FastAPI runs it in a thread, so a slow question blocks no one else.
     @app.post("/ask")
     def ask_question(body: Question, request: Request):
@@ -154,8 +197,10 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
         if not question:
             return error(400, EMPTY_QUESTION)
         if len(question) > MAX_QUESTION_CHARS:
+            log_refused(questions, writing, question, "refused: too long")
             return error(400, LONG_QUESTION)
         if not running.acquire(blocking=False):
+            log_refused(questions, writing, question, "refused: busy")
             return error(503, BUSY)
         steps = []
         try:
@@ -163,6 +208,7 @@ def create_app(client=None, db_path: Path | None = None) -> FastAPI:
             # trust its forwarding header; a header from anyone else is not read.
             full = limits.take(request.client.host if request.client else "unknown")
             if full:
+                log_refused(questions, writing, question, f"refused: {full} limit")
                 return error(429, LIMIT_MESSAGES[full])
             # The live site uses the real date; only the evaluation fixes it.
             record = ask(client, question, agent_prompt(date.today()), db_path, steps)

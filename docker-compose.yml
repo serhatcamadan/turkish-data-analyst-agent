@@ -4,6 +4,8 @@ services:
     environment:
       # Read from the shell or from .env, which never goes into the image.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
+      # The log page at /admin. Left empty, there is no such page.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     # Reachable from this machine only; a proxy with HTTPS goes in front.
     ports:
       - "127.0.0.1:8000:8000"

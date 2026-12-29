@@ -106,7 +106,7 @@ def test_the_page_and_its_files_are_served(db_path):
     page = web.get("/")
     assert page.status_code == 200 and 'id="question"' in page.text
     assert "default-src 'self'" in page.headers["content-security-policy"]
-    for name in ["app.js", "chart.js", "table.js", "format.js", "theme.js", "style.css"]:
+    for name in ["app.js", "chart.js", "table.js", "format.js", "theme.js", "browse.js", "admin.js", "style.css"]:
         assert web.get(f"/static/{name}").status_code == 200
 
 

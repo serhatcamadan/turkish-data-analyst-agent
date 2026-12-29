@@ -146,3 +146,26 @@ footer { font-size: 0.8rem; padding: 1rem 0 2rem; }
   .ask { flex-direction: column; align-items: stretch; }
   .card { padding: 1rem; }
 }
+
+.views { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.views button { background: var(--card); border: 1px solid var(--input-border); border-radius: 12px; font-weight: 600; padding: 0.55rem 1.1rem; }
+.views button[aria-pressed="true"] { background: var(--button); border-color: var(--button); color: var(--button-text); }
+.datasets { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; list-style: none; margin: 1rem 0 0; padding: 0; }
+.dataset { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; height: 100%; text-align: left; background: var(--card); border: 1.5px solid var(--accent); border-radius: 12px; padding: 0.9rem; font-size: 0.9rem; }
+.dataset strong { font-size: 1.05rem; }
+.dataset:hover, .dataset[aria-pressed="true"] { background: var(--accent-soft); }
+.dataset[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.dataset .secondary { font-size: 0.8rem; }
+/* On the darker pale green the grey text would be too faint. */
+.dataset:hover .secondary, .dataset[aria-pressed="true"] .secondary { color: var(--text); }
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.25rem 0 0.75rem; }
+.filters label { font-size: 0.85rem; font-weight: 600; }
+select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--input-border); border-radius: 12px; padding: 0.35rem 0.6rem; margin-left: 0.35rem; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.75rem; font-size: 0.85rem; text-align: center; }
+.pager button:disabled { cursor: default; }
+
+/* The owner's log page */
+input[type="search"] { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--input-border); border-radius: 12px; padding: 0.4rem 0.7rem; margin-right: 0.5rem; }
+.records { list-style: none; padding: 0; }
+.records .asked { font-weight: 600; overflow-wrap: anywhere; }
+.records .replied { white-space: pre-wrap; overflow-wrap: anywhere; }
